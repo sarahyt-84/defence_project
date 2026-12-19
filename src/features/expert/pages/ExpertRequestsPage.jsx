@@ -5,30 +5,28 @@ import { EmptyState } from "../../../components/ui/EmptyState.jsx";
 import { ErrorBox } from "../../../components/ui/ErrorBox.jsx";
 import { Loading } from "../../../components/ui/Loading.jsx";
 import { Pagination } from "../../../components/ui/Pagination.jsx";
+import { StatusBadge } from "../../../components/ui/StatusBadge.jsx";
 import { RequestDetailDrawer } from "../components/RequestDetailDrawer.jsx";
-import { normalizeDigits, toPersianDigits } from "../../../lib/digits.js";
-import { toJalaliFa } from "../../../lib/jalali.js";
+import { toPersianDigits } from "../../../lib/digits.js";
+import { dateOnlyToJalali, toJalaliFa } from "../../../lib/jalali.js";
 
 const PAGE_SIZE = 20;
 
-const STATUS_LABELS = {
-  pending_expert: "در انتظار بررسی",
-  pending_professors: "در انتظار اساتید",
-  needs_revision: "نیازمند اصلاح",
-  pending_student_approval: "در انتظار تأیید دانشجو",
-  pending_final_expert: "در انتظار تأیید نهایی",
-  approved: "تأییدشده",
-  rejected_by_expert: "ردشده",
+const formatDateOnly = (v) => {
+  if (!v || (typeof v !== "string" && typeof v !== "number")) return "";
+  const str = String(v).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+    return dateOnlyToJalali(str, { persianDigits: true }) || "";
+  }
+  const out = toJalaliFa(str, "yyyy/MM/dd");
+  return typeof out === "string" ? out : "";
 };
 
 const rangeText = (r) => {
-    const s = toJalaliFa(r.defenseStartDate, "yyyy/MM/dd");
-    const e = toJalaliFa(r.defenseEndDate, "yyyy/MM/dd");
-    const safe = (v) => (typeof v === "string" && v ? v : "");
-    const ss = safe(s);
-    const ee = safe(e);
-    return ss && ee ? `${ss} تا ${ee}` : ss || ee || "—";
-  };
+  const ss = formatDateOnly(r.defenseStartDate);
+  const ee = formatDateOnly(r.defenseEndDate);
+  return ss && ee ? `${ss} تا ${ee}` : ss || ee || "—";
+};
 
 export function ExpertRequestsPage() {
   const [tab, setTab] = useState("new");
@@ -48,12 +46,13 @@ export function ExpertRequestsPage() {
 
   // جستجو با تاخیر
   useEffect(() => {
+    if (searchInput === search) return;
     const t = setTimeout(() => {
       setSearch(searchInput);
       setPage(1);
     }, 300);
     return () => clearTimeout(t);
-  }, [searchInput]);
+  }, [searchInput, search]);
 
   const load = useCallback(() => {
     const reqId = ++reqIdRef.current;
@@ -63,9 +62,18 @@ export function ExpertRequestsPage() {
       .requests({ tab, search, page, pageSize: PAGE_SIZE })
       .then((res) => {
         if (reqId !== reqIdRef.current) return;
-        setRows(Array.isArray(res?.items) ? res.items : []);
-        setTotal(res?.total ?? 0);
-        if (typeof res?.newCount === "number") setNewCount(res.newCount);
+        const items = Array.isArray(res)
+          ? res
+          : Array.isArray(res?.items)
+          ? res.items
+          : [];
+        setRows(items);
+        setTotal(Array.isArray(res) ? res.length : res?.total ?? items.length);
+        if (typeof res?.newCount === "number") {
+          setNewCount(res.newCount);
+        } else if (tab === "new" && !search.trim()) {
+          setNewCount(Array.isArray(res) ? res.length : res?.total ?? items.length);
+        }
       })
       .catch((err) => {
         if (reqId !== reqIdRef.current) return;
@@ -74,11 +82,11 @@ export function ExpertRequestsPage() {
       .finally(() => {
         if (reqId === reqIdRef.current) setLoading(false);
       });
-  }, [tab, search, page, reloadKey]);
+  }, [tab, search, page]);
 
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, reloadKey]);
 
   useEffect(() => {
     const onVisible = () => {
@@ -98,22 +106,26 @@ export function ExpertRequestsPage() {
     setDrawerOpen(true);
   };
 
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+
+  const handleChanged = useCallback(() => {
+    setPage(1);
+    setReloadKey((k) => k + 1);
+  }, []);
+
   const columns = [
-    { key: "title", header: "عنوان", render: (r) => r.title },
+    { key: "title", header: "عنوان", render: (r) => r.title || "—" },
     {
       key: "student",
       header: "دانشجو",
-      render: (r) => `${r.studentName || "—"} (${r.studentCode || "—"})`,
+      render: (r) => `${r.studentName || r.student?.fullName || "—"} (${r.studentCode || r.student?.studentCode || "—"})`,
     },
     { key: "thesisCode", header: "کد پایان‌نامه", render: (r) => r.thesisCode || "—" },
     { key: "range", header: "بازه پیشنهادی", render: rangeText },
     {
       key: "createdAt",
       header: "تاریخ ارسال",
-      render: (r) => {
-        const v = toJalaliFa(r.createdAt, "yyyy/MM/dd");
-        return typeof v === "string" && v ? v : "—";
-      }
+      render: (r) => formatDateOnly(r.createdAt) || "—",
     },
     { key: "teamCount", header: "تعداد اعضا", render: (r) => toPersianDigits(r.teamCount ?? r.team?.length ?? 0) },
   ];
@@ -131,7 +143,7 @@ export function ExpertRequestsPage() {
     columns.push({
       key: "status",
       header: "وضعیت",
-      render: (r) => STATUS_LABELS[r.status] || r.status,
+      render: (r) => <StatusBadge type="request" value={r.status} />,
     });
   }
 
@@ -144,7 +156,7 @@ export function ExpertRequestsPage() {
         onClick={() => openDetail(r.id)}
         className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
       >
-        بررسی
+        {tab === "new" ? "بررسی" : "مشاهده"}
       </button>
     ),
   });
@@ -216,11 +228,8 @@ export function ExpertRequestsPage() {
         requestId={detailId}
         open={drawerOpen}
         tab={tab}
-        onClose={() => setDrawerOpen(false)}
-        onChanged={() => {
-          setPage(1);
-          setReloadKey((k) => k + 1);
-        }}
+        onClose={closeDrawer}
+        onChanged={handleChanged}
       />
     </div>
   );

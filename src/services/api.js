@@ -99,6 +99,12 @@ export const expert = {
   async verifyProfessor(id) {
     return request(`/expert/professors/${encodeURIComponent(id)}/verify`, { method: "POST" });
   },
+  async addUniversity(name) {
+    return request("/expert/universities", {
+      method: "POST",
+      body: { name },
+    });
+  },
 
   async requests({ tab, search = "", page = 1, pageSize = 20 }) {
     const q = new URLSearchParams({ tab, page: String(page), pageSize: String(pageSize) });

@@ -1,13 +1,13 @@
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 
-export function Drawer({ open, onClose, titleId, children, busy = false }) {
+export function Drawer({ open, onClose, titleId, children, busy = false, closeOnEscape = true }) {
   const panelRef = useRef(null);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => {
-      if (e.key === "Escape" && !busy) onClose();
+      if (e.key === "Escape" && !busy && closeOnEscape) onClose();
     };
     document.addEventListener("keydown", onKey);
     const prev = document.activeElement;
@@ -16,7 +16,7 @@ export function Drawer({ open, onClose, titleId, children, busy = false }) {
       document.removeEventListener("keydown", onKey);
       if (prev && typeof prev.focus === "function") prev.focus();
     };
-  }, [open, onClose, busy]);
+  }, [open, onClose, busy, closeOnEscape]);
 
   if (!open) return null;
 
