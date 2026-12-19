@@ -167,3 +167,14 @@ export const UNIVERSITY_EMAIL_SUFFIXES = [".ac.ir", ".edu"];
  * مستند فنی چندنقشه بودن استاد را مجاز می‌داند، پس تا تأیید نهایی خاموش است.
  */
 export const RULE_ADVISOR_CANNOT_BE_EXAMINER = false;
+
+/** رویداد داخلی برای به‌روزرسانی زنده‌ی شمارنده اعلان‌ها در هدر */
+export const NOTIFICATIONS_UPDATED_EVENT = "notifications:updated";
+
+/** نگاشت کمکی برای نام‌های جایگزین نقش‌ها در برخی پاسخ‌های بک‌اند */
+export const TEAM_ROLE_LABEL_EXTENDED = {
+  ...TEAM_ROLE_LABELS,
+  internal_referee: "داور داخلی",
+  external_referee: "داور خارجی",
+};
+

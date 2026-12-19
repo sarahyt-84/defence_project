@@ -45,7 +45,8 @@ function normalizeErrors(raw) {
 }
 
 export async function request(path, { method = "GET", body } = {}) {
-  const headers = { "Content-Type": "application/json" };
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  const headers = isFormData ? {} : { "Content-Type": "application/json" };
   const token = getToken();
   if (token) {
     headers.Authorization = `Bearer ${token}`;
@@ -56,7 +57,12 @@ export async function request(path, { method = "GET", body } = {}) {
     response = await fetch(`${BASE_URL}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body:
+        body === undefined
+          ? undefined
+          : isFormData
+          ? body
+          : JSON.stringify(body),
     });
   } catch {
     throw new Error("ارتباط با سرور برقرار نشد. لطفاً دوباره تلاش کنید.");

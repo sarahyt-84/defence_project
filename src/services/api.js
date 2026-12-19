@@ -58,6 +58,33 @@ export const auth = {
       body: buildRegisterPayload(form),
     });
   },
+
+  async forgotPassword(email) {
+    return request("/auth/forgot-password", {
+      method: "POST",
+      body: { email },
+    });
+  },
+
+  async resetPassword({ token, password }) {
+    return request("/auth/reset-password", {
+      method: "POST",
+      body: { token, password },
+    });
+  },
+};
+
+// ---------------- INVITATIONS (Public External Examiner Registration) ----------------
+export const invitations = {
+  async getByToken(token) {
+    return request(`/invitations/${encodeURIComponent(token)}`);
+  },
+  async register(token, form) {
+    return request(`/invitations/${encodeURIComponent(token)}/register`, {
+      method: "POST",
+      body: buildRegisterPayload(form),
+    });
+  },
 };
 
 // ---------------- REFERENCE (Lookups) ----------------
@@ -88,6 +115,55 @@ export const profile = {
 export const notifications = {
   async unreadCount() {
     return request("/notifications/unread-count"); // { count: number }
+  },
+  async list({ unreadOnly = false } = {}) {
+    const q = unreadOnly ? "?unreadOnly=true" : "";
+    return request(`/notifications${q}`);
+  },
+  async markRead(id) {
+    return request(`/notifications/${encodeURIComponent(id)}/read`, {
+      method: "POST",
+    });
+  },
+  async markAllRead() {
+    return request("/notifications/read-all", { method: "POST" });
+  },
+};
+
+// ---------------- PROFESSOR (Step 6 & Step 8) ----------------
+export const professor = {
+  async collaborationRequests() {
+    return request("/professor/collaboration-requests");
+  },
+  async acceptCollaboration(requestId) {
+    return request(
+      `/professor/collaboration-requests/${encodeURIComponent(requestId)}/accept`,
+      { method: "POST" }
+    );
+  },
+  async rejectCollaboration(requestId, reason) {
+    return request(
+      `/professor/collaboration-requests/${encodeURIComponent(requestId)}/reject`,
+      { method: "POST", body: { reason } }
+    );
+  },
+  async theses() {
+    return request("/professor/theses");
+  },
+  async submitFreeTimes(requestId, slots) {
+    return request(
+      `/professor/theses/${encodeURIComponent(requestId)}/free-times`,
+      { method: "POST", body: { slots } }
+    );
+  },
+  async markIncompatible(requestId, reason) {
+    return request(
+      `/professor/theses/${encodeURIComponent(requestId)}/incompatible`,
+      { method: "POST", body: { reason } }
+    );
+  },
+  async calendar() {
+    return request("/professor/calendar");
   },
 };
 
@@ -130,6 +206,45 @@ export const expert = {
       { method: "POST", body: payload }
     );
   },
+
+  // Step 7: Finalization & defense minutes
+  async defenses({ tab = "pending_final" } = {}) {
+    return request(`/expert/defenses?tab=${encodeURIComponent(tab)}`);
+  },
+  async finalizeDefense(id, payload) {
+    return request(`/expert/defenses/${encodeURIComponent(id)}/finalize`, {
+      method: "POST",
+      body: payload,
+    });
+  },
+  async uploadMinutes(id, file) {
+    const formData = new FormData();
+    formData.append("file", file);
+    return request(`/expert/defenses/${encodeURIComponent(id)}/minutes`, {
+      method: "POST",
+      body: formData,
+    });
+  },
+
+  // Step 8: External examiner invitations
+  async invitations({ status = "all", search = "" } = {}) {
+    const q = new URLSearchParams();
+    if (status && status !== "all") q.set("status", status);
+    const s = normalizeDigits(search).trim();
+    if (s) q.set("search", s);
+    const qs = q.toString();
+    return request(`/expert/invitations${qs ? `?${qs}` : ""}`);
+  },
+  async resendInvitation(id) {
+    return request(`/expert/invitations/${encodeURIComponent(id)}/resend`, {
+      method: "POST",
+    });
+  },
+  async revokeInvitation(id) {
+    return request(`/expert/invitations/${encodeURIComponent(id)}/revoke`, {
+      method: "POST",
+    });
+  },
 };
 
 // ---------------- DEFENSE REQUESTS (Student) ----------------
@@ -159,7 +274,40 @@ export const defenseRequests = {
       method: "POST",
     });
   },
+  // Step 7: Select one of the computed common time slots
+  async selectSlot(id, slotId) {
+    return request(`/defense-requests/${encodeURIComponent(id)}/select-slot`, {
+      method: "POST",
+      body: { slotId },
+    });
+  },
+  // Step 8: Confirmed defense sessions
+  async myDefenses() {
+    return request("/defense-requests/defenses");
+  },
 };
+
+// ---------------- ADMIN (Step 9) ----------------
+export const admin = {
+  async users({ role = "", active = "", search = "", page = 1, pageSize = 20 } = {}) {
+    const q = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+    if (role) q.set("role", role);
+    if (active !== "") q.set("active", String(active));
+    const s = normalizeDigits(search).trim();
+    if (s) q.set("search", s);
+    return request(`/admin/users?${q.toString()}`);
+  },
+  async setUserActive(id, isActive) {
+    return request(`/admin/users/${encodeURIComponent(id)}/status`, {
+      method: "POST",
+      body: { isActive },
+    });
+  },
+  async monitoring() {
+    return request("/admin/monitoring");
+  },
+};
+
 // ---------------- LOOKUPS: PROFESSORS ----------------
 export const professors = {
   async list() {

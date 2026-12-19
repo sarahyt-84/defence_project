@@ -104,9 +104,12 @@ export function LoginPage() {
           </div>
 
           <div className="flex justify-end pt-1">
-            <a href="#" className="text-sm text-slate-400 hover:text-slate-600">
+            <Link
+              to="/forgot-password"
+              className="text-sm text-slate-400 hover:text-slate-600"
+            >
               رمز خود را فراموش کرده اید؟
-            </a>
+            </Link>
           </div>
 
           <button
