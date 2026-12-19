@@ -1,0 +1,122 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { StatusBadge } from "../../../components/ui/StatusBadge.jsx";
+
+function MemberRow({ member, canFixUniversity, onResolveUniversity, universities }) {
+  const [selectedUniversity, setSelectedUniversity] = useState("");
+  const [newName, setNewName] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const roles = Array.isArray(member.roles)
+  ? member.roles
+      .map((r) => (typeof r === "string" ? r : r?.label || r?.name || r?.role || ""))
+      .filter(Boolean)
+      .join("، ")
+  : member.roleLabel || member.role || "";
+
+  const resolve = async (payload) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await onResolveUniversity(member.id, payload);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <li className={`rounded-lg border border-slate-200 p-3 ${member.replaced ? "opacity-50" : ""}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className={`font-semibold text-slate-800 ${member.replaced ? "line-through" : ""}`}>
+            {member.name || member.fullName || member.professorName || member.professorId}
+          </p>
+          <p className="text-xs text-slate-500">{roles}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1">
+          {member.isNew && <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] text-blue-700">جدید</span>}
+          {member.status && <StatusBadge type="member" value={member.status} />}
+        </div>
+      </div>
+
+      {!isExternal && member.isVerified === false && (
+        <p className="mt-2 text-xs text-amber-700">
+          هویت تأییدنشده —{" "}
+          <Link to="/expert/verification" className="underline">رفتن به احراز هویت</Link>
+        </p>
+      )}
+
+      {isExternal && (
+        <div className="mt-2 space-y-1 text-xs text-slate-600">
+          {member.email && <p dir="ltr">{member.email}</p>}
+          <p>
+            دانشگاه: {member.universityName || member.universityText || "—"}
+          </p>
+
+          {member.universityResolved === false && (
+            <div className="mt-2 rounded-lg border border-red-200 bg-red-50 p-2">
+              <p className="text-red-700">دانشگاه در فهرست نیست</p>
+              {canFixUniversity && (
+                <div className="mt-2 space-y-2">
+                  <div className="flex gap-2">
+                    <select
+                      value={selectedUniversity}
+                      onChange={(e) => setSelectedUniversity(e.target.value)}
+                      className="flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
+                    >
+                      <option value="">انتخاب دانشگاه</option>
+                      {universities.map((u) => (
+                        <option key={u.id} value={u.id}>{u.name}</option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={!selectedUniversity || busy}
+                      onClick={() => resolve({ universityId: Number(selectedUniversity) })}
+                      className="rounded-lg bg-brand-600 px-2 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                    >
+                      انتخاب
+                    </button>
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      placeholder="نام دانشگاه جدید"
+                      className="flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      disabled={!newName.trim() || busy}
+                      onClick={() => resolve({ newName: newName.trim() })}
+                      className="rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-semibold disabled:opacity-50"
+                    >
+                      افزودن «{member.universityText || newName}» به فهرست
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+export function TeamList({ team = [], canFixUniversity = false, onResolveUniversity, universities = [] }) {
+  if (team.length === 0) return <p className="text-sm text-slate-500">عضوی ثبت نشده است.</p>;
+  return (
+    <ul className="space-y-2">
+      {team.map((m) => (
+        <MemberRow
+          key={m.id || m.professorId || m.email}
+          member={m}
+          canFixUniversity={canFixUniversity}
+          onResolveUniversity={onResolveUniversity}
+          universities={universities}
+        />
+      ))}
+    </ul>
+  );
+}
