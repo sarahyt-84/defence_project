@@ -41,7 +41,7 @@ const LOGIN_PROMPT = (
     </p>
     <Link
       to="/login"
-      className="inline-block rounded-lg bg-slate-800 px-12 py-2.5 text-sm font-bold text-white transition hover:bg-slate-700"
+      className="inline-block rounded-xl border border-white/25 bg-white/10 px-12 py-2.5 text-sm font-bold text-white backdrop-blur-xs transition hover:bg-white/20"
     >
       ورود
     </Link>
@@ -137,12 +137,12 @@ export function RegisterInvitedProfessorPage() {
         {checking ? (
           <Loading />
         ) : inviteError ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center">
-            <h1 className="text-lg font-bold text-red-700">لینک دعوت معتبر نیست</h1>
-            <p className="mt-2 text-sm text-red-600">{inviteError}</p>
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center">
+            <h1 className="text-lg font-bold text-rose-700">لینک دعوت معتبر نیست</h1>
+            <p className="mt-2 text-sm text-rose-600">{inviteError}</p>
             <Link
               to="/login"
-              className="mt-5 inline-block rounded-lg bg-slate-800 px-6 py-2 text-sm font-semibold text-white hover:bg-slate-700"
+              className="mt-5 inline-block rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-brand-700"
             >
               بازگشت به صفحه ورود
             </Link>

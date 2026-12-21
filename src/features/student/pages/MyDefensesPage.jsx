@@ -130,7 +130,7 @@ export function MyDefensesPage() {
                     href={d.minutes.fileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-brand-700 hover:bg-blue-100"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-100"
                   >
                     <FileText size={14} />
                     دریافت صورت‌جلسه (نسخه {toPersianDigits(d.minutes.version ?? 1)})

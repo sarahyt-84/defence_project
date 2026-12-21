@@ -3,15 +3,15 @@ export function ErrorBox({ message, onRetry }) {
   return (
     <div
       role="alert"
-      className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700 my-4"
+      className="my-4 rounded-2xl border border-rose-200/90 bg-rose-50 px-5 py-4 text-rose-800 shadow-xs"
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-medium">{message}</p>
         {onRetry && (
           <button
             type="button"
             onClick={onRetry}
-            className="rounded-lg bg-red-600 px-3 py-1.5 text-xs text-white hover:bg-red-700 transition"
+            className="rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-700"
           >
             تلاش دوباره
           </button>

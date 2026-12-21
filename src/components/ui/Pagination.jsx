@@ -9,9 +9,9 @@ export function Pagination({ page, pageSize, total, onPageChange }) {
   const end = Math.min(totalPages, page + 2);
   for (let i = start; i <= end; i++) pages.push(i);
 
-  const btn = "rounded-lg border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-40";
+  const btn = "rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 disabled:opacity-40 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-slate-700";
   return (
-    <div className="mt-4 flex items-center justify-center gap-2">
+    <div className="mt-5 flex items-center justify-center gap-1.5 tabular-nums">
       <button type="button" className={btn} disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
         قبلی
       </button>
@@ -20,8 +20,10 @@ export function Pagination({ page, pageSize, total, onPageChange }) {
           key={p}
           type="button"
           onClick={() => onPageChange(p)}
-          className={`rounded-lg px-3 py-1.5 text-sm ${
-            p === page ? "bg-brand-600 font-semibold text-white" : "border border-slate-300"
+          className={`rounded-xl px-3.5 py-1.5 text-sm transition ${
+            p === page
+              ? "bg-brand-600 font-semibold text-white shadow-xs"
+              : "border border-slate-200 bg-white text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700"
           }`}
         >
           {toPersianDigits(p)}

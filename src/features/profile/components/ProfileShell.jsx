@@ -115,12 +115,12 @@ export function ProfileShell({
   }
 
   return (
-    <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="mb-8 flex items-center gap-4">
+    <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-8">
+      <div className="mb-8 flex items-center gap-5 border-b border-slate-100 pb-6">
         <div className="relative">
           <div
             aria-hidden="true"
-            className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-600 text-2xl font-bold text-white"
+            className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-900 text-2xl font-bold text-white shadow-sm ring-4 ring-brand-50"
           >
             {(profile.firstName || "?").charAt(0)}
           </div>
@@ -129,36 +129,36 @@ export function ProfileShell({
               type="button"
               onClick={startEdit}
               aria-label="ویرایش اطلاعات"
-              className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow hover:bg-slate-50"
+              className="absolute -bottom-1.5 -right-1.5 flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-brand-700 shadow-sm transition hover:bg-brand-50"
             >
-              <Pencil size={14} />
+              <Pencil size={13} />
             </button>
           )}
         </div>
         <div>
-          <h1 className="text-xl font-extrabold text-slate-800">
+          <h1 className="text-xl font-extrabold text-slate-900">
             {profile.firstName} {profile.lastName}
           </h1>
-          <p className="text-sm text-slate-500">{SYSTEM_ROLE_LABELS[user.systemRole]}</p>
+          <p className="mt-0.5 text-sm font-medium text-brand-700">{SYSTEM_ROLE_LABELS[user.systemRole]}</p>
         </div>
       </div>
 
       {editing ? (
         <form onSubmit={handleSubmit} noValidate className="space-y-8">
           {renderForm({ form, errors, isSubmitted, handleChange, lookups, profile })}
-          <div className="flex justify-end gap-3 pt-2">
+          <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-5">
             <button
               type="button"
               onClick={() => setEditing(false)}
               disabled={saving}
-              className="rounded-lg border border-slate-300 px-6 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              className="rounded-xl border border-slate-200 bg-white px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
             >
               انصراف
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-brand-600 px-6 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-70"
+              className="rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-brand-700 disabled:opacity-70"
             >
               {saving ? "در حال ذخیره..." : "ذخیره تغییرات"}
             </button>

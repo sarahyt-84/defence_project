@@ -1,15 +1,15 @@
 const COLORS = {
-  info: "bg-slate-800",
-  success: "bg-green-600",
-  error: "bg-red-600",
-  warning: "bg-amber-600",
+  info: "bg-brand-900 border border-brand-700/50",
+  success: "bg-emerald-600 border border-emerald-500/40",
+  error: "bg-rose-600 border border-rose-500/40",
+  warning: "bg-amber-600 border border-amber-500/40",
 };
 
 export function Toast({ kind = "info", message, onClose }) {
   return (
     <div
       role={kind === "error" ? "alert" : "status"}
-      className={`flex items-center gap-3 rounded-lg px-4 py-3 text-white shadow-lg ${
+      className={`flex items-center gap-3 rounded-xl px-4 py-3 text-white shadow-xl ${
         COLORS[kind] || COLORS.info
       }`}
     >

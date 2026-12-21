@@ -149,7 +149,7 @@ export function ProfessorCalendarPage() {
                       selected
                         ? "border-brand-600 bg-brand-600 font-bold text-white"
                         : today
-                        ? "border-brand-300 bg-blue-50 font-semibold text-brand-700"
+                        ? "border-brand-300 bg-brand-50 font-semibold text-brand-700"
                         : "border-slate-100 hover:bg-slate-50 text-slate-700"
                     }`}
                   >

@@ -14,7 +14,7 @@ const LOGIN_PROMPT = (
     </p>
     <Link
       to="/login"
-      className="inline-block rounded-lg bg-slate-800 px-12 py-2.5 text-sm font-bold text-white transition hover:bg-slate-700"
+      className="inline-block rounded-xl border border-white/25 bg-white/10 px-12 py-2.5 text-sm font-bold text-white backdrop-blur-xs transition hover:bg-white/20"
     >
       ورود
     </Link>
@@ -62,7 +62,7 @@ export function ForgotPasswordPage() {
         </p>
 
         {sent ? (
-          <div className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-800">
+          <div className="space-y-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-800">
             <div className="flex items-center gap-2 font-bold">
               <Mail size={18} />
               درخواست شما ثبت شد
@@ -76,7 +76,7 @@ export function ForgotPasswordPage() {
             </p>
             <Link
               to="/login"
-              className="inline-block rounded-lg bg-slate-800 px-5 py-2 text-xs font-semibold text-white hover:bg-slate-700"
+              className="inline-block rounded-xl bg-brand-600 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-brand-700"
             >
               بازگشت به صفحه ورود
             </Link>
@@ -105,13 +105,13 @@ export function ForgotPasswordPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-lg bg-brand-600 py-2.5 text-sm font-bold text-white transition hover:bg-brand-700 disabled:opacity-60"
+              className="w-full rounded-xl bg-brand-600 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-brand-700 disabled:opacity-60"
             >
               {submitting ? "در حال ارسال..." : "ارسال لینک بازیابی"}
             </button>
 
             <p className="text-center text-xs text-slate-500">
-              <Link to="/login" className="font-semibold text-slate-700 underline">
+              <Link to="/login" className="font-semibold text-brand-700 hover:underline">
                 بازگشت به ورود
               </Link>
             </p>

@@ -1,7 +1,7 @@
-const DEFAULT_API_URL = "https://consolidated-both-ultram-clone.trycloudflare.com";
-const BASE_URL =
-  import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "/api" : DEFAULT_API_URL);
-console.log("🔗 Connected to API:", import.meta.env.DEV && BASE_URL === "/api" ? `/api -> ${DEFAULT_API_URL}` : BASE_URL);
+const BASE_URL = import.meta.env.DEV
+  ? "/api"
+  : "https://consolidated-both-ultram-clone.trycloudflare.com";
+console.log("🔗 Connected to API:", BASE_URL === "/api" ? "https://consolidated-both-ultram-clone.trycloudflare.com (via /api proxy)" : BASE_URL);
 const TOKEN_KEY = "auth_token";
 
 /** وقتی سرور 401 بدهد (نشست منقضی) و کاربر وارد شده بود، این رویداد پخش می‌شود */
