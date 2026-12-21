@@ -62,7 +62,6 @@ export const router = createBrowserRouter([
     { path: "requests", element: <MyRequestsPage /> },
     { path: "requests/:id", element: <DefenseRequestDetailPage /> },
     { path: "requests/:id/edit", element: <EditDefensePage /> },
-    { path: "requests/:id/edit", element: <EditDefensePage /> },
   ]),
   roleRoutes("/professor", SYSTEM_ROLES.PROFESSOR, [
     { path: "profile", element: <ProfessorProfilePage /> },
@@ -70,6 +69,7 @@ export const router = createBrowserRouter([
   roleRoutes("/expert", SYSTEM_ROLES.EXPERT, [
     { path: "verification", element: <ProfessorVerificationPage /> },
     { path: "requests", element: <ExpertRequestsPage /> },
+    { path: "universities", element: <UniversitiesPage /> },
   ]),
   roleRoutes("/admin", SYSTEM_ROLES.ADMIN),
 

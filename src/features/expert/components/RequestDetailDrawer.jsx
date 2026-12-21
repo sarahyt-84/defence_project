@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Drawer } from "../../../components/ui/Drawer.jsx";
 import { StatusBadge } from "../../../components/ui/StatusBadge.jsx";
 import { ConfirmDialog } from "../../../components/ui/ConfirmDialog.jsx";
@@ -7,7 +7,8 @@ import { ErrorBox } from "../../../components/ui/ErrorBox.jsx";
 import { TeamList } from "./TeamList.jsx";
 import { RejectDialog } from "./RejectDialog.jsx";
 import { expert, reference } from "../../../services/api.js";
-import { toJalaliFa } from "../../../lib/jalali.js";
+import { DEGREE_LEVEL_LABELS } from "../../../lib/constants.js";
+import { dateOnlyToJalali, toJalaliFa } from "../../../lib/jalali.js";
 import { useToast } from "../../../components/layout/ToastProvider.jsx";
 
 const ACTION_LABELS = {
@@ -29,6 +30,16 @@ const safeDate = (v) => {
   return typeof out === "string" && out ? out : "—";
 };
 
+const safeDateOnly = (v) => {
+  if (!v || (typeof v !== "string" && typeof v !== "number")) return "—";
+  const str = String(v).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+    return dateOnlyToJalali(str, { persianDigits: true }) || "—";
+  }
+  const out = toJalaliFa(str, "yyyy/MM/dd");
+  return typeof out === "string" && out ? out : "—";
+};
+
 export function RequestDetailDrawer({ requestId, open, onClose, onChanged, tab }) {
   const { success, error: toastError } = useToast();
   const [data, setData] = useState(null);
@@ -40,9 +51,22 @@ export function RequestDetailDrawer({ requestId, open, onClose, onChanged, tab }
   const [busy, setBusy] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [showFullAbstract, setShowFullAbstract] = useState(false);
+  const lastIdRef = useRef(null);
 
   useEffect(() => {
-    if (!open || !requestId) return;
+    if (!open || !requestId) {
+      setConfirmApprove(false);
+      setRejectOpen(false);
+      return;
+    }
+    const isNewRequest = lastIdRef.current !== requestId;
+    if (isNewRequest) {
+      lastIdRef.current = requestId;
+      setData(null);
+      setShowFullAbstract(false);
+      setConfirmApprove(false);
+      setRejectOpen(false);
+    }
     let cancelled = false;
     setLoading(true);
     setLoadError("");
@@ -50,7 +74,7 @@ export function RequestDetailDrawer({ requestId, open, onClose, onChanged, tab }
       .then(([req, unis]) => {
         if (cancelled) return;
         setData(req);
-        setUniversities(unis || []);
+        setUniversities(Array.isArray(unis) ? unis : []);
       })
       .catch((err) => {
         if (!cancelled) setLoadError(err.message);
@@ -64,6 +88,8 @@ export function RequestDetailDrawer({ requestId, open, onClose, onChanged, tab }
   }, [open, requestId, reloadKey]);
 
   const reload = () => setReloadKey((k) => k + 1);
+  const closeConfirm = useCallback(() => setConfirmApprove(false), []);
+  const closeReject = useCallback(() => setRejectOpen(false), []);
 
   const handleApprove = async () => {
     if (busy) return;
@@ -122,11 +148,18 @@ export function RequestDetailDrawer({ requestId, open, onClose, onChanged, tab }
       : data?.status?.code || data?.status?.value || "";
 
   const isPending = statusValue === "pending_expert";
+  const canReview = tab === "new" && isPending;
   const titleId = "expert-request-drawer-title";
 
   return (
     <>
-      <Drawer open={open} onClose={onClose} titleId={titleId} busy={busy}>
+      <Drawer
+        open={open}
+        onClose={onClose}
+        titleId={titleId}
+        busy={busy}
+        closeOnEscape={!confirmApprove && !rejectOpen}
+      >
         <div className="p-5">
           {loading ? (
             <Loading />
@@ -192,10 +225,16 @@ export function RequestDetailDrawer({ requestId, open, onClose, onChanged, tab }
                 <h3 className="mb-2 text-sm font-bold text-slate-700">دانشجو</h3>
                 <div className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
                   <p>نام: {safeText(data.student?.fullName || data.studentName)}</p>
-                  <p>کد دانشجویی: {safeText(data.student?.studentCode)}</p>
+                  <p>کد دانشجویی: {safeText(data.student?.studentCode || data.studentCode)}</p>
                   <p>دانشگاه: {safeText(data.student?.universityName)}</p>
                   <p>رشته: {safeText(data.student?.fieldName)}</p>
-                  <p>مقطع: {safeText(data.student?.degreeLevel)}</p>
+                  <p>
+                    مقطع:{" "}
+                    {safeText(
+                      DEGREE_LEVEL_LABELS[data.student?.degreeLevel] ||
+                        data.student?.degreeLevel
+                    )}
+                  </p>
                   <p>گرایش: {safeText(data.student?.orientationName)}</p>
                   <p>سال ورود: {safeText(data.student?.entryYear)}</p>
                   <p dir="ltr">ایمیل: {safeText(data.student?.email)}</p>
@@ -207,12 +246,12 @@ export function RequestDetailDrawer({ requestId, open, onClose, onChanged, tab }
                 <h3 className="mb-2 text-sm font-bold text-slate-700">بازه پیشنهادی</h3>
                 {data.previousRange && (
                   <p className="text-xs text-slate-400 line-through">
-                    بازه قبلی: {safeDate(data.previousRange.start)} تا{" "}
-                    {safeDate(data.previousRange.end)}
+                    بازه قبلی: {safeDateOnly(data.previousRange.start)} تا{" "}
+                    {safeDateOnly(data.previousRange.end)}
                   </p>
                 )}
                 <p className="text-sm">
-                  {safeDate(data.defenseStartDate)} تا {safeDate(data.defenseEndDate)}
+                  {safeDateOnly(data.defenseStartDate)} تا {safeDateOnly(data.defenseEndDate)}
                 </p>
                 {data.previousRange && (
                   <p className="mt-2 text-xs text-orange-600">
@@ -225,7 +264,7 @@ export function RequestDetailDrawer({ requestId, open, onClose, onChanged, tab }
                 <h3 className="mb-2 text-sm font-bold text-slate-700">تیم علمی</h3>
                 <TeamList
                   team={data.team || []}
-                  canFixUniversity={tab === "new" && isPending}
+                  canFixUniversity={canReview}
                   onResolveUniversity={handleResolveUniversity}
                   universities={universities}
                 />
@@ -256,7 +295,7 @@ export function RequestDetailDrawer({ requestId, open, onClose, onChanged, tab }
                 </p>
               )}
 
-              {isPending && (
+              {canReview && (
                 <div className="sticky bottom-0 -mx-5 border-t border-slate-200 bg-white p-4">
                   {unresolvedExternal && (
                     <p className="mb-2 text-xs text-red-600">
@@ -295,14 +334,14 @@ export function RequestDetailDrawer({ requestId, open, onClose, onChanged, tab }
         confirmLabel="تأیید و ارسال"
         busy={busy}
         onConfirm={handleApprove}
-        onCancel={() => setConfirmApprove(false)}
+        onCancel={closeConfirm}
       />
 
       <RejectDialog
         open={rejectOpen}
         busy={busy}
         onConfirm={handleReject}
-        onCancel={() => setRejectOpen(false)}
+        onCancel={closeReject}
       />
     </>
   );

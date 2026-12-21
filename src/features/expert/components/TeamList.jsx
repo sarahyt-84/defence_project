@@ -1,21 +1,35 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { StatusBadge } from "../../../components/ui/StatusBadge.jsx";
+import { TEAM_ROLE_LABELS } from "../../../lib/constants.js";
+
+const ROLE_LABEL_MAP = {
+  ...TEAM_ROLE_LABELS,
+  internal_referee: "داور داخلی",
+  external_referee: "داور خارجی",
+};
+
+const formatRole = (r) => {
+  if (!r) return "";
+  if (typeof r === "string") return ROLE_LABEL_MAP[r] || r;
+  if (r.label) return r.label;
+  const code = r.role || r.name || "";
+  return ROLE_LABEL_MAP[code] || code;
+};
 
 function MemberRow({ member, canFixUniversity, onResolveUniversity, universities }) {
   const [selectedUniversity, setSelectedUniversity] = useState("");
-  const [newName, setNewName] = useState("");
+  const [newName, setNewName] = useState(member.universityText || "");
   const [busy, setBusy] = useState(false);
 
   const roles = Array.isArray(member.roles)
-  ? member.roles
-      .map((r) => (typeof r === "string" ? r : r?.label || r?.name || r?.role || ""))
-      .filter(Boolean)
-      .join("، ")
-  : member.roleLabel || member.role || "";
+    ? member.roles.map(formatRole).filter(Boolean).join("، ")
+    : formatRole(member.roleLabel || member.role);
+
+  const isExternal = member.kind === "external" || Boolean(member.isExternal);
 
   const resolve = async (payload) => {
-    if (busy) return;
+    if (busy || !onResolveUniversity) return;
     setBusy(true);
     try {
       await onResolveUniversity(member.id, payload);
@@ -29,9 +43,9 @@ function MemberRow({ member, canFixUniversity, onResolveUniversity, universities
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <p className={`font-semibold text-slate-800 ${member.replaced ? "line-through" : ""}`}>
-            {member.name || member.fullName || member.professorName || member.professorId}
+            {member.name || member.fullName || member.professorName || member.professorId || "—"}
           </p>
-          <p className="text-xs text-slate-500">{roles}</p>
+          <p className="text-xs text-slate-500">{roles || "—"}</p>
         </div>
         <div className="flex flex-wrap items-center gap-1">
           {member.isNew && <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] text-blue-700">جدید</span>}
@@ -56,13 +70,13 @@ function MemberRow({ member, canFixUniversity, onResolveUniversity, universities
           {member.universityResolved === false && (
             <div className="mt-2 rounded-lg border border-red-200 bg-red-50 p-2">
               <p className="text-red-700">دانشگاه در فهرست نیست</p>
-              {canFixUniversity && (
+              {canFixUniversity && onResolveUniversity && (
                 <div className="mt-2 space-y-2">
                   <div className="flex gap-2">
                     <select
                       value={selectedUniversity}
                       onChange={(e) => setSelectedUniversity(e.target.value)}
-                      className="flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
+                      className="flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs"
                     >
                       <option value="">انتخاب دانشگاه</option>
                       {universities.map((u) => (
@@ -83,15 +97,15 @@ function MemberRow({ member, canFixUniversity, onResolveUniversity, universities
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
                       placeholder="نام دانشگاه جدید"
-                      className="flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
+                      className="flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs"
                     />
                     <button
                       type="button"
                       disabled={!newName.trim() || busy}
                       onClick={() => resolve({ newName: newName.trim() })}
-                      className="rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-semibold disabled:opacity-50"
+                      className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold disabled:opacity-50"
                     >
-                      افزودن «{member.universityText || newName}» به فهرست
+                      افزودن «{newName.trim() || member.universityText || "دانشگاه"}»
                     </button>
                   </div>
                 </div>
