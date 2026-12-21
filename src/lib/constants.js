@@ -36,8 +36,9 @@ export const TEAM_ROLE_LABELS = {
   [TEAM_ROLES.EXTERNAL_EXAMINER]: "داور خارجی",
 };
 
-// ───────────── وضعیت درخواست (۷ وضعیت) ─────────────
+// ───────────── وضعیت درخواست (۹ وضعیت) ─────────────
 export const REQUEST_STATUS = {
+  DRAFT: "draft",
   PENDING_EXPERT: "pending_expert",
   PENDING_PROFESSORS: "pending_professors",
   NEEDS_REVISION: "needs_revision",
@@ -45,9 +46,11 @@ export const REQUEST_STATUS = {
   PENDING_FINAL_EXPERT: "pending_final_expert",
   APPROVED: "approved",
   REJECTED_BY_EXPERT: "rejected_by_expert",
+  CANCELLED: "cancelled",
 };
 
 export const REQUEST_STATUS_LABELS = {
+  [REQUEST_STATUS.DRAFT]: "پیش‌نویس",
   [REQUEST_STATUS.PENDING_EXPERT]: "در انتظار تأیید کارشناس",
   [REQUEST_STATUS.PENDING_PROFESSORS]: "در انتظار پاسخ اساتید",
   [REQUEST_STATUS.NEEDS_REVISION]: "نیازمند اصلاح",
@@ -55,9 +58,11 @@ export const REQUEST_STATUS_LABELS = {
   [REQUEST_STATUS.PENDING_FINAL_EXPERT]: "در انتظار تأیید نهایی کارشناس",
   [REQUEST_STATUS.APPROVED]: "تأیید شده",
   [REQUEST_STATUS.REJECTED_BY_EXPERT]: "رد شده توسط کارشناس",
+  [REQUEST_STATUS.CANCELLED]: "لغو شده",
 };
 
 export const REQUEST_STATUS_COLORS = {
+  [REQUEST_STATUS.DRAFT]: "bg-slate-100 text-slate-700",
   [REQUEST_STATUS.PENDING_EXPERT]: "bg-amber-100 text-amber-800",
   [REQUEST_STATUS.PENDING_PROFESSORS]: "bg-blue-100 text-blue-800",
   [REQUEST_STATUS.NEEDS_REVISION]: "bg-orange-100 text-orange-800",
@@ -65,6 +70,7 @@ export const REQUEST_STATUS_COLORS = {
   [REQUEST_STATUS.PENDING_FINAL_EXPERT]: "bg-indigo-100 text-indigo-800",
   [REQUEST_STATUS.APPROVED]: "bg-green-100 text-green-800",
   [REQUEST_STATUS.REJECTED_BY_EXPERT]: "bg-red-100 text-red-800",
+  [REQUEST_STATUS.CANCELLED]: "bg-slate-200 text-slate-600",
 };
 
 // ───────────── وضعیت هر عضو تیم (۶ وضعیت) ─────────────

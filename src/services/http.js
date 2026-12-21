@@ -1,5 +1,7 @@
-const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5080";
-console.log("🔗 Connected to API:", BASE_URL); // این خط رو اضافه کن
+const DEFAULT_API_URL = "https://consolidated-both-ultram-clone.trycloudflare.com";
+const BASE_URL =
+  import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "/api" : DEFAULT_API_URL);
+console.log("🔗 Connected to API:", import.meta.env.DEV && BASE_URL === "/api" ? `/api -> ${DEFAULT_API_URL}` : BASE_URL);
 const TOKEN_KEY = "auth_token";
 
 /** وقتی سرور 401 بدهد (نشست منقضی) و کاربر وارد شده بود، این رویداد پخش می‌شود */
@@ -44,19 +46,26 @@ function normalizeErrors(raw) {
   return out;
 }
 
-export async function request(path, { method = "GET", body } = {}) {
+const REQUEST_TIMEOUT_MS = 60000;
+
+export async function request(path, { method = "GET", body, timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
   const headers = isFormData ? {} : { "Content-Type": "application/json" };
   const token = getToken();
-  if (token) {
+  const isLoginRequest = path === "/auth/login";
+  if (token && !isLoginRequest) {
     headers.Authorization = `Bearer ${token}`;
   }
+
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
 
   let response;
   try {
     response = await fetch(`${BASE_URL}${path}`, {
       method,
       headers,
+      signal: controller?.signal,
       body:
         body === undefined
           ? undefined
@@ -64,8 +73,13 @@ export async function request(path, { method = "GET", body } = {}) {
           ? body
           : JSON.stringify(body),
     });
-  } catch {
-    throw new Error("ارتباط با سرور برقرار نشد. لطفاً دوباره تلاش کنید.");
+  } catch (err) {
+    if (err?.name === "AbortError") {
+      throw new Error("پاسخ سرور بیش از حد طول کشید. لطفاً دوباره تلاش کنید.", { cause: err });
+    }
+    throw new Error("ارتباط با سرور برقرار نشد. لطفاً دوباره تلاش کنید.", { cause: err });
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 
   let data = null;
@@ -77,7 +91,7 @@ export async function request(path, { method = "GET", body } = {}) {
 
   if (!response.ok) {
     // نشست منقضی‌شده: فقط وقتی توکن داشتیم (نه خطای رمز اشتباه در صفحه ورود)
-    if (response.status === 401 && token) {
+    if (response.status === 401 && token && !isLoginRequest) {
       clearToken();
       window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     }

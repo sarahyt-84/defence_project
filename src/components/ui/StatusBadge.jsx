@@ -18,14 +18,14 @@ const BADGES = {
 
 const DEFAULT_COLOR = "bg-gray-100 text-gray-800";
 
-export function StatusBadge({ type, value, status, className = "" }) {
+export function StatusBadge({ type, value, status, label: labelOverride, className = "" }) {
   const raw = value ?? status;
   const safeValue =
     typeof raw === "string" || typeof raw === "number"
       ? raw
       : raw?.code || raw?.value || raw?.label || "—";
   const map = BADGES[type];
-  const label = map?.labels?.[safeValue] ?? safeValue ?? "—";
+  const label = map?.labels?.[safeValue] ?? labelOverride ?? safeValue ?? "—";
   const color = map?.colors?.[safeValue] ?? DEFAULT_COLOR;
 
   return (

@@ -22,8 +22,15 @@ export function AuthProvider({ children }) {
 
   // بازیابی نشست هنگام باز شدن برنامه
   useEffect(() => {
-    if (!getToken()) return;
     let cancelled = false;
+    if (!getToken()) {
+      Promise.resolve().then(() => {
+        if (!cancelled) setLoading(false);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     auth
       .me()
       .then((u) => {
@@ -44,7 +51,10 @@ export function AuthProvider({ children }) {
 
   // انقضای توکن در میانه‌ی کار (http.js توکن را پاک کرده و این رویداد را پخش می‌کند)
   useEffect(() => {
-    const onUnauthorized = () => setUser(null);
+    const onUnauthorized = () => {
+      setUser(null);
+      setLoading(false);
+    };
     window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
   }, []);

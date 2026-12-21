@@ -4,31 +4,13 @@ import { defenseRequests } from "../../../services/api.js";
 import { Loading } from "../../../components/ui/Loading.jsx";
 import { EmptyState } from "../../../components/ui/EmptyState.jsx";
 import { ErrorBox } from "../../../components/ui/ErrorBox.jsx";
-import { toJalaliFa } from "../../../lib/jalali.js";
-
-const STATUS_LABELS = {
-  Draft: "پیش‌نویس",
-  Submitted: "ارسال‌شده",
-  UnderReview: "در حال بررسی",
-  NeedsRevision: "نیازمند اصلاح",
-  Approved: "تأییدشده",
-  Rejected: "ردشده",
-  Scheduled: "زمان‌بندی‌شده",
-  Completed: "برگزارشده",
-  Cancelled: "لغوشده",
-};
-
-const STATUS_COLORS = {
-  Draft: "bg-slate-100 text-slate-600",
-  Submitted: "bg-blue-100 text-blue-700",
-  UnderReview: "bg-amber-100 text-amber-700",
-  NeedsRevision: "bg-orange-100 text-orange-700",
-  Approved: "bg-emerald-100 text-emerald-700",
-  Rejected: "bg-red-100 text-red-700",
-  Scheduled: "bg-indigo-100 text-indigo-700",
-  Completed: "bg-teal-100 text-teal-700",
-  Cancelled: "bg-slate-200 text-slate-500",
-};
+import { StatusBadge } from "../../../components/ui/StatusBadge.jsx";
+import { REQUEST_STATUS } from "../../../lib/constants.js";
+import {
+  formatDateOnlyFa,
+  formatRangeFa,
+  formatTeamRoles,
+} from "../../../lib/formatters.js";
 
 export function MyRequestsPage() {
   const [rows, setRows] = useState([]);
@@ -41,7 +23,11 @@ export function MyRequestsPage() {
     setError("");
     defenseRequests
       .listMine()
-      .then((list) => setRows(Array.isArray(list) ? list : []))
+      .then((res) =>
+        setRows(
+          Array.isArray(res) ? res : Array.isArray(res?.items) ? res.items : []
+        )
+      )
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, []);
@@ -94,20 +80,23 @@ export function MyRequestsPage() {
             className="rounded-xl border border-slate-200 bg-white p-4"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
+              <div className="min-w-0 space-y-1">
                 <p className="font-semibold text-slate-800">{r.title}</p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="text-xs text-slate-500">
                   کد پایان‌نامه: {r.thesisCode || "—"} · تاریخ ثبت:{" "}
-                  {toJalaliFa(r.createdAt, "yyyy/MM/dd") || "—"}
+                  {formatDateOnlyFa(r.createdAt)}
                 </p>
+                {(r.defenseStartDate || r.defenseEndDate) && (
+                  <p className="text-xs text-slate-500">
+                    بازه پیشنهادی: {formatRangeFa(r.defenseStartDate, r.defenseEndDate)}
+                  </p>
+                )}
               </div>
-              <span
-                className={`rounded-full px-2 py-1 text-xs font-semibold ${
-                  STATUS_COLORS[r.status] || "bg-slate-100 text-slate-600"
-                }`}
-              >
-                {STATUS_LABELS[r.status] || r.status}
-              </span>
+              <StatusBadge
+                type="request"
+                value={r.status}
+                label={r.statusLabel}
+              />
             </div>
 
             {r.rejectionReason && (
@@ -122,29 +111,62 @@ export function MyRequestsPage() {
             )}
 
             {Array.isArray(r.team) && r.team.length > 0 && (
-              <ul className="mt-3 space-y-1 text-xs text-slate-600">
-                {r.team.map((m, i) => (
-                  <li key={i}>
-                    {m.roleLabel || m.role}: {m.professorName || m.professorId}{" "}
-                    — {m.statusLabel || m.status || "—"}
-                  </li>
-                ))}
+              <ul className="mt-3 space-y-1.5 text-xs text-slate-600">
+                {r.team.map((m, i) => {
+                  const displayName =
+                    m.name || m.fullName || m.professorName || m.professorId || "—";
+                  const roles = m.roles ?? m.roleLabel ?? m.role;
+                  return (
+                    <li
+                      key={m.id ?? `${m.professorId ?? "ext"}-${i}`}
+                      className="flex flex-wrap items-center gap-2"
+                    >
+                      <span>
+                        {formatTeamRoles(roles)}: {displayName}
+                        {m.isExternal && m.universityName
+                          ? ` (${m.universityName})`
+                          : ""}
+                      </span>
+                      {m.status && (
+                        <StatusBadge
+                          type="member"
+                          value={m.status}
+                          label={m.statusLabel}
+                        />
+                      )}
+                      {m.rejectReason && (
+                        <span className="text-red-600">({m.rejectReason})</span>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             )}
 
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               <Link
                 to={`/student/requests/${r.id}`}
                 className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
                 جزئیات
               </Link>
-              {r.status === "NeedsRevision" && (
+              {r.status === REQUEST_STATUS.PENDING_STUDENT_APPROVAL && (
+                <Link
+                  to={`/student/requests/${r.id}`}
+                  className="rounded-lg bg-purple-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-700"
+                >
+                  انتخاب زمان دفاع
+                </Link>
+              )}
+              {(r.status === REQUEST_STATUS.NEEDS_REVISION ||
+                r.status === REQUEST_STATUS.DRAFT) && (
                 <Link
                   to={`/student/requests/${r.id}/edit`}
                   className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
                 >
-                  اصلاح و ارسال مجدد
+                  {r.status === REQUEST_STATUS.DRAFT
+                    ? "ویرایش و ارسال"
+                    : "اصلاح و ارسال مجدد"}
                 </Link>
               )}
             </div>

@@ -8,6 +8,7 @@ import { Loading } from "../../../components/ui/Loading.jsx";
 import { StatusBadge } from "../../../components/ui/StatusBadge.jsx";
 import { useToast } from "../../../components/layout/ToastProvider.jsx";
 import { notifyUnreadChanged } from "../../../hooks/useUnreadCount.js";
+import { REQUEST_STATUS } from "../../../lib/constants.js";
 import {
   formatDateTimeFa,
   formatTeamRoles,
@@ -43,6 +44,7 @@ function SlotSelectionCard({ request, busy, onConfirm }) {
             >
               {formatTeamRoles(m.roles ?? m.roleLabel ?? m.role)}:{" "}
               {m.name || m.fullName || m.professorName || "—"}
+              {m.isExternal && m.universityName ? ` (${m.universityName})` : ""}
             </li>
           ))}
         </ul>
@@ -137,11 +139,7 @@ export function StudentNotificationsPage() {
           ? notifs.items
           : [];
         setPendingApproval(
-          rList.filter(
-            (r) =>
-              r.status === "pending_student_approval" ||
-              r.status === "PendingStudentApproval"
-          )
+          rList.filter((r) => r.status === REQUEST_STATUS.PENDING_STUDENT_APPROVAL)
         );
         setNotifItems(nList);
       })
