@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 import { notifications } from "../services/api.js";
+import { NOTIFICATIONS_UPDATED_EVENT } from "../lib/constants.js";
 
-/** تعداد اعلان‌های خوانده‌نشده؛ هنگام باز شدن و بازگشت به تب دوباره خوانده می‌شود */
+/** اعلان به هدر برای بازخوانی شمارنده‌ی پیام‌های خوانده‌نشده */
+export function notifyUnreadChanged() {
+  window.dispatchEvent(new Event(NOTIFICATIONS_UPDATED_EVENT));
+}
+
+/** تعداد اعلان‌های خوانده‌نشده؛ هنگام باز شدن، بازگشت به تب و پس از خوانده شدن به‌روز می‌شود */
 export function useUnreadCount() {
   const [count, setCount] = useState(0);
 
@@ -19,10 +25,13 @@ export function useUnreadCount() {
     const onVisible = () => {
       if (document.visibilityState === "visible") load();
     };
+    const onUpdated = () => load();
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, onUpdated);
     return () => {
       cancelled = true;
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, onUpdated);
     };
   }, []);
 

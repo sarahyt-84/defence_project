@@ -4,17 +4,28 @@ import { defenseRequests, reference, professors } from "../../../services/api.js
 import { useToast } from "../../../components/layout/ToastProvider.jsx";
 import { Loading } from "../../../components/ui/Loading.jsx";
 import { ErrorBox } from "../../../components/ui/ErrorBox.jsx";
+import { TEAM_ROLES, TEAM_ROLE_LABELS } from "../../../lib/constants.js";
+import { extractDateOnly } from "../../../lib/formatters.js";
 
-const TEAM_ROLES = [
-  { value: "supervisor", label: "استاد راهنما" },
-  { value: "advisor", label: "استاد مشاور" },
-  { value: "internal_referee", label: "داور داخلی" },
+const INTERNAL_ROLE_OPTIONS = [
+  { value: TEAM_ROLES.SUPERVISOR, label: TEAM_ROLE_LABELS[TEAM_ROLES.SUPERVISOR] },
+  { value: TEAM_ROLES.ADVISOR, label: TEAM_ROLE_LABELS[TEAM_ROLES.ADVISOR] },
+  {
+    value: TEAM_ROLES.INTERNAL_EXAMINER,
+    label: TEAM_ROLE_LABELS[TEAM_ROLES.INTERNAL_EXAMINER],
+  },
 ];
+
+const normalizeRole = (role) => {
+  if (role === "internal_referee") return TEAM_ROLES.INTERNAL_EXAMINER;
+  if (role === "external_referee") return TEAM_ROLES.EXTERNAL_EXAMINER;
+  return role || TEAM_ROLES.SUPERVISOR;
+};
 
 const toId = (v) =>
   v === "" || v == null ? null : /^\d+$/.test(String(v)) ? Number(v) : v;
 
-const emptyMember = () => ({ role: "supervisor", professorId: "" });
+const emptyMember = () => ({ role: TEAM_ROLES.SUPERVISOR, professorId: "" });
 
 export function EditDefensePage() {
   const { id } = useParams();
@@ -32,11 +43,14 @@ export function EditDefensePage() {
     defenseEndDate: "",
   });
 
+  const [initialRange, setInitialRange] = useState({ start: "", end: "" });
   const [team, setTeam] = useState([emptyMember()]);
-  const [externalReferee, setExternalReferee] = useState({
+  const [externalExaminer, setExternalExaminer] = useState({
     name: "",
     email: "",
+    universityMode: "list", // "list" | "custom"
     universityId: "",
+    universityName: "",
   });
 
   const [fields, setFields] = useState([]);
@@ -71,36 +85,67 @@ export function EditDefensePage() {
 
         if (!req) return;
 
+        const startDate = extractDateOnly(req.defenseStartDate || req.defenseDate);
+        const endDate = extractDateOnly(req.defenseEndDate);
+        setInitialRange({ start: startDate, end: endDate });
+
         setForm({
           thesisCode: req.thesisCode || "",
           title: req.title || "",
           abstract: req.abstract || "",
-          keywords: Array.isArray(req.keywords) ? req.keywords.join(", ") : (req.keywords || ""),
+          keywords: Array.isArray(req.keywords)
+            ? req.keywords.join(", ")
+            : req.keywords || "",
           fieldId: req.fieldId != null ? String(req.fieldId) : "",
           orientationId: req.orientationId != null ? String(req.orientationId) : "",
-          defenseStartDate: req.defenseStartDate || req.defenseDate || "",
-          defenseEndDate: req.defenseEndDate || "",
+          defenseStartDate: startDate,
+          defenseEndDate: endDate,
         });
 
-        if (Array.isArray(req.team) && req.team.length > 0) {
-          setTeam(
-            req.team.map((m) => ({
-              role: m.role || "supervisor",
-              professorId: m.professorId != null ? String(m.professorId) : "",
-            }))
-          );
-        } else {
-          setTeam([emptyMember()]);
+        const internalRows = [];
+        let extMember = null;
+
+        if (Array.isArray(req.team)) {
+          for (const m of req.team) {
+            const rawRoles = Array.isArray(m.roles) && m.roles.length > 0
+              ? m.roles
+              : m.role
+              ? [m.role]
+              : [];
+            const isExt =
+              Boolean(m.isExternal) ||
+              rawRoles.some(
+                (r) =>
+                  r === TEAM_ROLES.EXTERNAL_EXAMINER || r === "external_referee"
+              );
+
+            if (isExt) {
+              if (!extMember) extMember = m;
+              continue;
+            }
+
+            const profId = m.professorId != null ? String(m.professorId) : "";
+            const rolesToAdd = rawRoles.length > 0 ? rawRoles : [TEAM_ROLES.SUPERVISOR];
+            for (const r of rolesToAdd) {
+              internalRows.push({
+                role: normalizeRole(r),
+                professorId: profId,
+              });
+            }
+          }
         }
 
-        if (req.externalReferee) {
-          setExternalReferee({
-            name: req.externalReferee.name || "",
-            email: req.externalReferee.email || "",
-            universityId:
-              req.externalReferee.universityId != null
-                ? String(req.externalReferee.universityId)
-                : "",
+        setTeam(internalRows.length > 0 ? internalRows : [emptyMember()]);
+
+        const extSource = extMember || req.externalReferee;
+        if (extSource) {
+          const hasUnivId = extSource.universityId != null && extSource.universityId !== "";
+          setExternalExaminer({
+            name: extSource.name || extSource.fullName || "",
+            email: extSource.email || "",
+            universityMode: hasUnivId ? "list" : extSource.universityName ? "custom" : "list",
+            universityId: hasUnivId ? String(extSource.universityId) : "",
+            universityName: hasUnivId ? "" : extSource.universityName || "",
           });
         }
       })
@@ -137,7 +182,6 @@ export function EditDefensePage() {
     const { name, value } = e.target;
     setForm((f) => {
       const next = { ...f, [name]: value };
-      // فقط وقتی کاربر رشته را عوض می‌کند، گرایش پاک شود
       if (name === "fieldId") next.orientationId = "";
       return next;
     });
@@ -152,10 +196,24 @@ export function EditDefensePage() {
 
   const updateMember = (index, patch) => {
     setTeam((list) => list.map((m, i) => (i === index ? { ...m, ...patch } : m)));
+    setErrors((er) => ({ ...er, team: "", supervisorId: "" }));
   };
   const addMember = () => setTeam((list) => [...list, emptyMember()]);
-  const removeMember = (index) =>
+  const removeMember = (index) => {
     setTeam((list) => list.filter((_, i) => i !== index));
+    setErrors((er) => ({ ...er, team: "", supervisorId: "" }));
+  };
+
+  const hasExternalInput = Boolean(
+    externalExaminer.name.trim() ||
+      externalExaminer.email.trim() ||
+      externalExaminer.universityId ||
+      externalExaminer.universityName.trim()
+  );
+
+  const rangeChanged =
+    (initialRange.start && form.defenseStartDate !== initialRange.start) ||
+    (initialRange.end && form.defenseEndDate !== initialRange.end);
 
   const validate = () => {
     const er = {};
@@ -172,18 +230,34 @@ export function EditDefensePage() {
       er.defenseEndDate = "تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.";
     }
 
-    const supervisors = team.filter((m) => m.role === "supervisor" && m.professorId);
-    if (supervisors.length === 0) er.team = "حداقل یک استاد راهنما انتخاب کنید.";
+    const supervisors = team.filter(
+      (m) => m.role === TEAM_ROLES.SUPERVISOR && m.professorId
+    );
+    if (supervisors.length === 0) {
+      er.supervisorId = "انتخاب یک استاد راهنما الزامی است.";
+    } else if (supervisors.length > 1) {
+      er.supervisorId = "فقط یک استاد راهنما می‌تواند ثبت شود.";
+    }
 
     const ids = team
       .map((m) => `${m.role}:${m.professorId}`)
       .filter((x) => !x.endsWith(":"));
-    if (new Set(ids).size !== ids.length) er.team = "اعضای تیم تکراری هستند.";
+    if (new Set(ids).size !== ids.length) {
+      er.team = "نقش و استاد تکراری در تیم علمی مجاز نیست.";
+    }
 
-    if (externalReferee.name || externalReferee.email || externalReferee.universityId) {
-      if (!externalReferee.name.trim()) er.externalName = "نام داور خارجی الزامی است.";
-      if (!externalReferee.email.trim()) er.externalEmail = "ایمیل داور خارجی الزامی است.";
-      if (!externalReferee.universityId) er.externalUniversity = "دانشگاه داور خارجی الزامی است.";
+    if (hasExternalInput) {
+      if (!externalExaminer.name.trim())
+        er.externalName = "نام داور خارجی الزامی است.";
+      if (!externalExaminer.email.trim())
+        er.externalEmail = "ایمیل داور خارجی الزامی است.";
+      if (externalExaminer.universityMode === "list") {
+        if (!externalExaminer.universityId)
+          er.externalUniversity = "دانشگاه داور خارجی را انتخاب کنید.";
+      } else {
+        if (!externalExaminer.universityName.trim())
+          er.externalUniversity = "نام دانشگاه یا سازمان داور خارجی را بنویسید.";
+      }
     }
 
     setErrors(er);
@@ -195,7 +269,21 @@ export function EditDefensePage() {
       .filter((m) => m.professorId)
       .map((m) => ({ role: m.role, professorId: toId(m.professorId) }));
 
-    const payload = {
+    if (hasExternalInput) {
+      const extItem = {
+        role: TEAM_ROLES.EXTERNAL_EXAMINER,
+        name: externalExaminer.name.trim(),
+        email: externalExaminer.email.trim(),
+      };
+      if (externalExaminer.universityMode === "list") {
+        extItem.universityId = toId(externalExaminer.universityId);
+      } else {
+        extItem.universityName = externalExaminer.universityName.trim();
+      }
+      teamPayload.push(extItem);
+    }
+
+    return {
       thesisCode: form.thesisCode.trim(),
       title: form.title.trim(),
       abstract: form.abstract.trim() || null,
@@ -205,19 +293,10 @@ export function EditDefensePage() {
         .filter(Boolean),
       fieldId: toId(form.fieldId),
       orientationId: form.orientationId ? toId(form.orientationId) : null,
-      defenseStartDate: form.defenseStartDate || null,
-      defenseEndDate: form.defenseEndDate || null,
+      defenseStartDate: extractDateOnly(form.defenseStartDate) || null,
+      defenseEndDate: extractDateOnly(form.defenseEndDate) || null,
       team: teamPayload,
     };
-
-    if (externalReferee.name || externalReferee.email || externalReferee.universityId) {
-      payload.externalReferee = {
-        name: externalReferee.name.trim(),
-        email: externalReferee.email.trim(),
-        universityId: toId(externalReferee.universityId),
-      };
-    }
-    return payload;
   };
 
   const handleSave = async (e) => {
@@ -234,6 +313,9 @@ export function EditDefensePage() {
       navigate(`/student/requests/${id}`);
     } catch (err) {
       toastError(err.message);
+      if (err.errors && Object.keys(err.errors).length > 0) {
+        setErrors((prev) => ({ ...prev, ...err.errors }));
+      }
     } finally {
       setSaving(false);
     }
@@ -347,15 +429,26 @@ export function EditDefensePage() {
             {errors.defenseEndDate && <p className="mt-1 text-xs text-red-600">{errors.defenseEndDate}</p>}
           </div>
         </div>
+
+        {rangeChanged && (
+          <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+            با تغییر بازه پیشنهادی، زمان‌های آزاد ثبت‌شده توسط اساتید و زمان‌های مشترک قبلی باطل می‌شوند و پس از تأیید کارشناس، اعلان «تغییر بازه» برای اساتید ارسال می‌شود.
+          </p>
+        )}
       </div>
 
       <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-800">تیم علمی</h2>
+          <div>
+            <h2 className="text-lg font-bold text-slate-800">تیم علمی</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              فقط یک استاد راهنما مجاز است. یک استاد می‌تواند چند نقش مجزا (به‌ازای هر نقش یک ردیف) داشته باشد.
+            </p>
+          </div>
           <button
             type="button"
             onClick={addMember}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            className="shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
             افزودن عضو
           </button>
@@ -368,7 +461,7 @@ export function EditDefensePage() {
               onChange={(e) => updateMember(idx, { role: e.target.value })}
               className="rounded-lg border border-slate-300 px-3 py-2"
             >
-              {TEAM_ROLES.map((r) => (
+              {INTERNAL_ROLE_OPTIONS.map((r) => (
                 <option key={r.value} value={r.value}>{r.label}</option>
               ))}
             </select>
@@ -393,17 +486,21 @@ export function EditDefensePage() {
             </button>
           </div>
         ))}
+        {errors.supervisorId && <p className="text-xs text-red-600">{errors.supervisorId}</p>}
         {errors.team && <p className="text-xs text-red-600">{errors.team}</p>}
       </div>
 
       <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
         <h2 className="text-lg font-bold text-slate-800">داور خارجی (اختیاری)</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">نام</label>
             <input
-              value={externalReferee.name}
-              onChange={(e) => setExternalReferee((r) => ({ ...r, name: e.target.value }))}
+              value={externalExaminer.name}
+              onChange={(e) => {
+                setExternalExaminer((r) => ({ ...r, name: e.target.value }));
+                setErrors((er) => ({ ...er, externalName: "" }));
+              }}
               className="w-full rounded-lg border border-slate-300 px-3 py-2"
             />
             {errors.externalName && <p className="mt-1 text-xs text-red-600">{errors.externalName}</p>}
@@ -412,17 +509,62 @@ export function EditDefensePage() {
             <label className="mb-1 block text-sm font-medium text-slate-700">ایمیل</label>
             <input
               type="email"
-              value={externalReferee.email}
-              onChange={(e) => setExternalReferee((r) => ({ ...r, email: e.target.value }))}
+              dir="ltr"
+              value={externalExaminer.email}
+              onChange={(e) => {
+                setExternalExaminer((r) => ({ ...r, email: e.target.value }));
+                setErrors((er) => ({ ...er, externalEmail: "" }));
+              }}
               className="w-full rounded-lg border border-slate-300 px-3 py-2"
             />
             {errors.externalEmail && <p className="mt-1 text-xs text-red-600">{errors.externalEmail}</p>}
           </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">دانشگاه</label>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600">
+            <span className="font-medium text-slate-700">دانشگاه / سازمان:</span>
+            <label className="inline-flex cursor-pointer items-center gap-1.5">
+              <input
+                type="radio"
+                name="extUnivMode"
+                checked={externalExaminer.universityMode === "list"}
+                onChange={() => {
+                  setExternalExaminer((r) => ({
+                    ...r,
+                    universityMode: "list",
+                    universityName: "",
+                  }));
+                  setErrors((er) => ({ ...er, externalUniversity: "" }));
+                }}
+              />
+              انتخاب از فهرست
+            </label>
+            <label className="inline-flex cursor-pointer items-center gap-1.5">
+              <input
+                type="radio"
+                name="extUnivMode"
+                checked={externalExaminer.universityMode === "custom"}
+                onChange={() => {
+                  setExternalExaminer((r) => ({
+                    ...r,
+                    universityMode: "custom",
+                    universityId: "",
+                  }));
+                  setErrors((er) => ({ ...er, externalUniversity: "" }));
+                }}
+              />
+              در فهرست نیست (ورود دستی)
+            </label>
+          </div>
+
+          {externalExaminer.universityMode === "list" ? (
             <select
-              value={externalReferee.universityId}
-              onChange={(e) => setExternalReferee((r) => ({ ...r, universityId: e.target.value }))}
+              value={externalExaminer.universityId}
+              onChange={(e) => {
+                setExternalExaminer((r) => ({ ...r, universityId: e.target.value }));
+                setErrors((er) => ({ ...er, externalUniversity: "" }));
+              }}
               className="w-full rounded-lg border border-slate-300 px-3 py-2"
             >
               <option value="">انتخاب دانشگاه</option>
@@ -430,8 +572,25 @@ export function EditDefensePage() {
                 <option key={u.id} value={u.id}>{u.name}</option>
               ))}
             </select>
-            {errors.externalUniversity && <p className="mt-1 text-xs text-red-600">{errors.externalUniversity}</p>}
-          </div>
+          ) : (
+            <div>
+              <input
+                value={externalExaminer.universityName}
+                onChange={(e) => {
+                  setExternalExaminer((r) => ({ ...r, universityName: e.target.value }));
+                  setErrors((er) => ({ ...er, externalUniversity: "" }));
+                }}
+                placeholder="مثلاً: پژوهشگاه دانش‌های بنیادی"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2"
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                کارشناس آموزش پیش از تأیید درخواست، این نام را به فهرست دانشگاه‌ها متصل می‌کند.
+              </p>
+            </div>
+          )}
+          {errors.externalUniversity && (
+            <p className="text-xs text-red-600">{errors.externalUniversity}</p>
+          )}
         </div>
       </div>
 
