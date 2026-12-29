@@ -1,10 +1,21 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Vazirmatn Variable", Tahoma, sans-serif;
-  --color-brand-500: #3b82f6;
-  --color-brand-600: #2563eb;
-  --color-brand-700: #1d4ed8;
+  --font-sans: "Vazirmatn", "Vazirmatn Variable", Tahoma, sans-serif;
+
+  /* پالت اصلی آکادمیک: سبز-آبی دانشگاهی عمیق (Academic Deep Teal) */
+  --color-brand-50: #eff7f9;
+  --color-brand-100: #d5ebf0;
+  --color-brand-200: #add6e0;
+  --color-brand-300: #77b8c9;
+  --color-brand-400: #3d93aa;
+  --color-brand-500: #18758e;
+  --color-brand-600: #0f5c70;
+  --color-brand-700: #0c4959;
+  --color-brand-800: #0d3c49;
+  --color-brand-900: #0f323d;
+  --color-brand-950: #071e26;
 }
 
 html,
@@ -15,8 +26,390 @@ body,
 
 body {
   font-family: var(--font-sans);
-  background-color: #f8fafc;
+  background-color: #f4f6f9;
   color: #0f172a;
+  font-feature-settings: "tnum" 1;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+button,
+a,
+input,
+select,
+textarea {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:focus-visible {
+  outline: 2px solid #18758e;
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* ───────────── حالت تاریک (Academic Slate-Teal Dark Mode) ───────────── */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: #0b1218;
+  color: #e6edf3;
+}
+
+html.dark :focus-visible {
+  outline-color: #4db6cc;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #2b3f50;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #3d576e;
+}
+
+/* سطوح و پس‌زمینه‌ها */
+html.dark .bg-\[\#f4f6f9\] {
+  background-color: #0b1218;
+}
+
+html.dark .bg-white:not([data-auth-cta="light"]) {
+  background-color: #131d26;
+}
+
+html.dark .bg-white\/95 {
+  background-color: rgba(19, 29, 38, 0.92);
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/50,
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/80,
+html.dark .bg-slate-50\/90 {
+  background-color: #182530;
+}
+
+html.dark .bg-slate-100,
+html.dark .bg-slate-200\/60,
+html.dark .bg-slate-200\/80 {
+  background-color: #1f2f3d;
+}
+
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover {
+  background-color: #1e2e3b;
+}
+
+/* بنر خوش‌آمد داشبورد */
+html.dark .from-brand-50,
+html.dark .from-brand-50.via-white.to-white {
+  background-image: linear-gradient(to left, rgba(15, 56, 68, 0.95), #131d26 55%, #131d26);
+}
+
+/* حاشیه‌ها و جداکننده‌ها */
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-200\/90,
+html.dark .border-slate-300,
+html.dark .border-slate-300\/90 {
+  border-color: #253644;
+}
+
+html.dark .divide-slate-100 > :not(:first-child),
+html.dark .divide-slate-200 > :not(:first-child) {
+  border-color: #1f2f3d;
+}
+
+html.dark .ring-white {
+  --tw-ring-color: #131d26;
+}
+
+html.dark .ring-brand-50 {
+  --tw-ring-color: rgba(24, 117, 142, 0.25);
+}
+
+html.dark .ring-slate-200 {
+  --tw-ring-color: #2f4354;
+}
+
+/* رنگ‌های متن */
+html.dark .text-slate-900 {
+  color: #f1f5f9;
+}
+
+html.dark .text-slate-800 {
+  color: #e2e8f0;
+}
+
+html.dark .text-slate-700 {
+  color: #cbd5e1;
+}
+
+html.dark .text-slate-600 {
+  color: #a3b3c4;
+}
+
+html.dark .text-slate-500 {
+  color: #8b9eb0;
+}
+
+html.dark .text-slate-400 {
+  color: #6e8396;
+}
+
+html.dark .text-slate-300 {
+  color: #4f6477;
+}
+
+html.dark .placeholder\:text-slate-400::placeholder,
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64798c;
+}
+
+/* رنگ‌های برند روی سطوح تاریک */
+html.dark .text-brand-600,
+html.dark .text-brand-700,
+html.dark .text-brand-800 {
+  color: #6ac7da;
+}
+
+html.dark .hover\:text-brand-700:hover,
+html.dark .hover\:text-brand-800:hover,
+html.dark .group:hover .group-hover\:text-brand-600 {
+  color: #8fd9e8;
+}
+
+html.dark .bg-brand-50:not([data-auth-cta="light"]):hover,
+html.dark .hover\:bg-brand-50:hover {
+  background-color: rgba(24, 117, 142, 0.24);
+}
+
+html.dark .bg-brand-50,
+html.dark .bg-brand-50\/40,
+html.dark .bg-brand-50\/50,
+html.dark .bg-brand-50\/60,
+html.dark .bg-brand-50\/70 {
+  background-color: rgba(24, 117, 142, 0.16);
+}
+
+html.dark .hover\:bg-brand-50\/40:hover {
+  background-color: rgba(24, 117, 142, 0.12);
+}
+
+html.dark .bg-brand-100 {
+  background-color: rgba(24, 117, 142, 0.26);
+}
+
+html.dark .hover\:bg-brand-100:hover {
+  background-color: rgba(24, 117, 142, 0.34);
+}
+
+html.dark .border-brand-100,
+html.dark .border-brand-200,
+html.dark .border-brand-200\/70,
+html.dark .border-brand-300,
+html.dark .ring-brand-200 {
+  border-color: rgba(77, 182, 204, 0.32);
+  --tw-ring-color: rgba(77, 182, 204, 0.32);
+}
+
+html.dark .border-brand-500,
+html.dark .border-brand-600 {
+  border-color: #4db6cc;
+}
+
+html.dark .bg-brand-600 {
+  background-color: #157a94;
+}
+
+html.dark .hover\:bg-brand-700:hover,
+html.dark .bg-brand-600:hover {
+  background-color: #1a91b0;
+}
+
+/* حفظ خوانایی دکمه سفید روی پنل تیره AuthLayout */
+html.dark [data-auth-cta="light"] {
+  background-color: #ffffff;
+  color: #0f323d;
+}
+
+html.dark [data-auth-cta="light"]:hover {
+  background-color: #eff7f9;
+}
+
+/* برچسب‌های وضعیت و هشدارها */
+html.dark .bg-emerald-50,
+html.dark .bg-green-50 {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+html.dark .text-emerald-700,
+html.dark .text-emerald-800,
+html.dark .text-green-700 {
+  color: #6ee7b7;
+}
+html.dark .border-emerald-200,
+html.dark .ring-emerald-200 {
+  border-color: rgba(52, 211, 153, 0.32);
+  --tw-ring-color: rgba(52, 211, 153, 0.32);
+}
+
+html.dark .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+html.dark .text-amber-600,
+html.dark .text-amber-700,
+html.dark .text-amber-800,
+html.dark .text-amber-900 {
+  color: #fcd34d;
+}
+html.dark .border-amber-200,
+html.dark .ring-amber-200 {
+  border-color: rgba(251, 191, 36, 0.3);
+  --tw-ring-color: rgba(251, 191, 36, 0.3);
+}
+
+html.dark .bg-orange-50 {
+  background-color: rgba(249, 115, 22, 0.14);
+}
+html.dark .text-orange-700,
+html.dark .text-orange-800 {
+  color: #fdba74;
+}
+html.dark .border-orange-200,
+html.dark .ring-orange-200 {
+  border-color: rgba(251, 146, 60, 0.3);
+  --tw-ring-color: rgba(251, 146, 60, 0.3);
+}
+
+html.dark .bg-rose-50,
+html.dark .bg-rose-50\/30,
+html.dark .bg-red-50,
+html.dark .bg-red-100 {
+  background-color: rgba(244, 63, 94, 0.15);
+}
+html.dark .hover\:bg-rose-50:hover,
+html.dark .hover\:bg-red-50:hover {
+  background-color: rgba(244, 63, 94, 0.24);
+}
+html.dark .text-rose-500,
+html.dark .text-rose-600,
+html.dark .text-rose-700,
+html.dark .text-rose-800,
+html.dark .text-red-500,
+html.dark .text-red-600,
+html.dark .text-red-700 {
+  color: #fda4af;
+}
+html.dark .border-rose-200,
+html.dark .border-rose-200\/90,
+html.dark .border-red-200,
+html.dark .ring-rose-200 {
+  border-color: rgba(251, 113, 133, 0.32);
+  --tw-ring-color: rgba(251, 113, 133, 0.32);
+}
+
+html.dark .bg-violet-50,
+html.dark .bg-purple-50,
+html.dark .bg-purple-50\/40 {
+  background-color: rgba(139, 92, 246, 0.16);
+}
+html.dark .text-violet-700,
+html.dark .text-violet-800,
+html.dark .text-purple-700 {
+  color: #c4b5fd;
+}
+html.dark .border-violet-200,
+html.dark .border-purple-200,
+html.dark .ring-violet-200 {
+  border-color: rgba(167, 139, 250, 0.32);
+  --tw-ring-color: rgba(167, 139, 250, 0.32);
+}
+
+html.dark .bg-indigo-50 {
+  background-color: rgba(99, 102, 241, 0.16);
+}
+html.dark .text-indigo-700,
+html.dark .text-indigo-800 {
+  color: #a5b4fc;
+}
+html.dark .border-indigo-200,
+html.dark .ring-indigo-200 {
+  border-color: rgba(129, 140, 248, 0.32);
+  --tw-ring-color: rgba(129, 140, 248, 0.32);
+}
+
+/* فرم‌ها و فوکوس در حالت تاریک */
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark select,
+html.dark textarea {
+  color: #e6edf3;
+}
+
+html.dark .focus\:bg-white:focus {
+  background-color: #16222c;
+}
+
+html.dark select option {
+  background-color: #131d26;
+  color: #e6edf3;
+}
+
+html.dark .border-slate-200.bg-white,
+html.dark .hover\:border-slate-300:hover {
+  border-color: #2f4354;
+}
+
+html.dark .hover\:border-brand-200:hover,
+html.dark .hover\:border-brand-300:hover {
+  border-color: rgba(77, 182, 204, 0.55);
+}
+
+html.dark .focus\:border-brand-500:focus {
+  border-color: #4db6cc;
+}
+
+html.dark .disabled\:hover\:bg-white:hover:disabled {
+  background-color: #131d26;
+}
+
+/* دکمه‌های هاور روی آیکون‌کارت‌های داشبورد */
+html.dark .group:hover .group-hover\:bg-brand-600 {
+  background-color: #157a94;
+  color: #ffffff;
+}
+
+/* حفظ سفید بودن متن روی دکمه‌های توپر */
+html.dark .bg-brand-600,
+html.dark .bg-brand-900,
+html.dark .bg-rose-600,
+html.dark .bg-red-600,
+html.dark .bg-emerald-600,
+html.dark .bg-green-600,
+html.dark .bg-amber-600 {
+  color: #ffffff;
+}
+

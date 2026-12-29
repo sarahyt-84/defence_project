@@ -1,12 +1,14 @@
 export function EmptyState({ title = "موردی یافت نشد", description, icon }) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center my-4">
+    <div className="my-4 rounded-2xl border border-dashed border-slate-300/90 bg-white px-6 py-12 text-center shadow-xs">
       {icon && (
-        <div className="mb-3 flex justify-center text-slate-400">{icon}</div>
+        <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+          {icon}
+        </div>
       )}
-      <p className="font-semibold text-slate-700">{title}</p>
+      <p className="font-semibold text-slate-800">{title}</p>
       {description && (
-        <p className="mt-1 text-sm text-slate-500">{description}</p>
+        <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-500">{description}</p>
       )}
     </div>
   );

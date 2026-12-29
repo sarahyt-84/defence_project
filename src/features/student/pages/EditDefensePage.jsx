@@ -326,76 +326,80 @@ export function EditDefensePage() {
 
   return (
     <form onSubmit={handleSave} className="max-w-3xl space-y-6">
-      <h1 className="text-2xl font-extrabold text-slate-800">اصلاح و ارسال مجدد درخواست</h1>
+      <div>
+        <h1 className="text-2xl font-extrabold text-slate-900">اصلاح و ارسال مجدد درخواست</h1>
+        <p className="mt-1 text-sm text-slate-500">موارد نیازمند اصلاح را بررسی کرده و پس از تکمیل مجدداً ارسال کنید.</p>
+      </div>
 
-      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+      <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
+        <h2 className="border-r-2 border-brand-600 pr-2.5 text-base font-bold text-slate-800">مشخصات پایان‌نامه</h2>
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">کد پایان‌نامه</label>
+          <label className="mb-1.5 block text-sm font-medium text-slate-700">کد پایان‌نامه</label>
           <input
             name="thesisCode"
             value={form.thesisCode}
             onChange={handleChange}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/15"
           />
-          {errors.thesisCode && <p className="mt-1 text-xs text-red-600">{errors.thesisCode}</p>}
+          {errors.thesisCode && <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.thesisCode}</p>}
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">عنوان پایان‌نامه</label>
+          <label className="mb-1.5 block text-sm font-medium text-slate-700">عنوان پایان‌نامه</label>
           <input
             name="title"
             value={form.title}
             onChange={handleChange}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/15"
           />
-          {errors.title && <p className="mt-1 text-xs text-red-600">{errors.title}</p>}
+          {errors.title && <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.title}</p>}
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">چکیده</label>
+          <label className="mb-1.5 block text-sm font-medium text-slate-700">چکیده</label>
           <textarea
             name="abstract"
             value={form.abstract}
             onChange={handleChange}
             rows={4}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/15"
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">کلمات کلیدی (با کاما جدا کنید)</label>
+          <label className="mb-1.5 block text-sm font-medium text-slate-700">کلمات کلیدی (با کاما جدا کنید)</label>
           <input
             name="keywords"
             value={form.keywords}
             onChange={handleChange}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/15"
           />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">رشته</label>
+            <label className="mb-1.5 block text-sm font-medium text-slate-700">رشته</label>
             <select
               name="fieldId"
               value={form.fieldId}
               onChange={handleFieldChange}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/15"
             >
               <option value="">انتخاب رشته</option>
               {fields.map((f) => (
                 <option key={f.id} value={f.id}>{f.name}</option>
               ))}
             </select>
-            {errors.fieldId && <p className="mt-1 text-xs text-red-600">{errors.fieldId}</p>}
+            {errors.fieldId && <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.fieldId}</p>}
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">گرایش</label>
+            <label className="mb-1.5 block text-sm font-medium text-slate-700">گرایش</label>
             <select
               name="orientationId"
               value={form.orientationId}
               onChange={handleChange}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/15"
             >
               <option value="">انتخاب گرایش</option>
               {orientations.map((o) => (
@@ -407,59 +411,59 @@ export function EditDefensePage() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">تاریخ شروع بازه پیشنهادی</label>
+            <label className="mb-1.5 block text-sm font-medium text-slate-700">تاریخ شروع بازه پیشنهادی</label>
             <input
               type="date"
               name="defenseStartDate"
               value={form.defenseStartDate}
               onChange={handleChange}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/15"
             />
-            {errors.defenseStartDate && <p className="mt-1 text-xs text-red-600">{errors.defenseStartDate}</p>}
+            {errors.defenseStartDate && <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.defenseStartDate}</p>}
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">تاریخ پایان بازه پیشنهادی</label>
+            <label className="mb-1.5 block text-sm font-medium text-slate-700">تاریخ پایان بازه پیشنهادی</label>
             <input
               type="date"
               name="defenseEndDate"
               value={form.defenseEndDate}
               onChange={handleChange}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/15"
             />
-            {errors.defenseEndDate && <p className="mt-1 text-xs text-red-600">{errors.defenseEndDate}</p>}
+            {errors.defenseEndDate && <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.defenseEndDate}</p>}
           </div>
         </div>
 
         {rangeChanged && (
-          <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+          <p className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-5 text-amber-800">
             با تغییر بازه پیشنهادی، زمان‌های آزاد ثبت‌شده توسط اساتید و زمان‌های مشترک قبلی باطل می‌شوند و پس از تأیید کارشناس، اعلان «تغییر بازه» برای اساتید ارسال می‌شود.
           </p>
         )}
       </div>
 
-      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
-        <div className="flex items-center justify-between">
+      <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-800">تیم علمی</h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <h2 className="border-r-2 border-brand-600 pr-2.5 text-base font-bold text-slate-800">تیم علمی</h2>
+            <p className="mt-1 text-xs text-slate-500">
               فقط یک استاد راهنما مجاز است. یک استاد می‌تواند چند نقش مجزا (به‌ازای هر نقش یک ردیف) داشته باشد.
             </p>
           </div>
           <button
             type="button"
             onClick={addMember}
-            className="shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            className="shrink-0 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-100"
           >
             افزودن عضو
           </button>
         </div>
 
         {team.map((m, idx) => (
-          <div key={idx} className="grid gap-3 sm:grid-cols-[180px_1fr_auto]">
+          <div key={idx} className="grid gap-3 rounded-xl bg-slate-50/70 p-3 sm:grid-cols-[180px_1fr_auto]">
             <select
               value={m.role}
               onChange={(e) => updateMember(idx, { role: e.target.value })}
-              className="rounded-lg border border-slate-300 px-3 py-2"
+              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-all focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15"
             >
               {INTERNAL_ROLE_OPTIONS.map((r) => (
                 <option key={r.value} value={r.value}>{r.label}</option>
@@ -468,7 +472,7 @@ export function EditDefensePage() {
             <select
               value={m.professorId}
               onChange={(e) => updateMember(idx, { professorId: e.target.value })}
-              className="rounded-lg border border-slate-300 px-3 py-2"
+              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-all focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15"
             >
               <option value="">انتخاب استاد</option>
               {professorList.map((p) => (
@@ -480,33 +484,33 @@ export function EditDefensePage() {
             <button
               type="button"
               onClick={() => removeMember(idx)}
-              className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+              className="rounded-xl border border-rose-200 bg-white px-3.5 py-2 text-sm font-medium text-rose-600 transition hover:bg-rose-50"
             >
               حذف
             </button>
           </div>
         ))}
-        {errors.supervisorId && <p className="text-xs text-red-600">{errors.supervisorId}</p>}
-        {errors.team && <p className="text-xs text-red-600">{errors.team}</p>}
+        {errors.supervisorId && <p className="text-xs font-medium text-rose-600">{errors.supervisorId}</p>}
+        {errors.team && <p className="text-xs font-medium text-rose-600">{errors.team}</p>}
       </div>
 
-      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="text-lg font-bold text-slate-800">داور خارجی (اختیاری)</h2>
+      <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
+        <h2 className="border-r-2 border-brand-600 pr-2.5 text-base font-bold text-slate-800">داور خارجی (اختیاری)</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">نام</label>
+            <label className="mb-1.5 block text-sm font-medium text-slate-700">نام</label>
             <input
               value={externalExaminer.name}
               onChange={(e) => {
                 setExternalExaminer((r) => ({ ...r, name: e.target.value }));
                 setErrors((er) => ({ ...er, externalName: "" }));
               }}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/15"
             />
-            {errors.externalName && <p className="mt-1 text-xs text-red-600">{errors.externalName}</p>}
+            {errors.externalName && <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.externalName}</p>}
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">ایمیل</label>
+            <label className="mb-1.5 block text-sm font-medium text-slate-700">ایمیل</label>
             <input
               type="email"
               dir="ltr"
@@ -515,19 +519,20 @@ export function EditDefensePage() {
                 setExternalExaminer((r) => ({ ...r, email: e.target.value }));
                 setErrors((er) => ({ ...er, externalEmail: "" }));
               }}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/15"
             />
-            {errors.externalEmail && <p className="mt-1 text-xs text-red-600">{errors.externalEmail}</p>}
+            {errors.externalEmail && <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.externalEmail}</p>}
           </div>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600">
-            <span className="font-medium text-slate-700">دانشگاه / سازمان:</span>
+            <span className="font-semibold text-slate-700">دانشگاه / سازمان:</span>
             <label className="inline-flex cursor-pointer items-center gap-1.5">
               <input
                 type="radio"
                 name="extUnivMode"
+                className="accent-brand-600"
                 checked={externalExaminer.universityMode === "list"}
                 onChange={() => {
                   setExternalExaminer((r) => ({
@@ -544,6 +549,7 @@ export function EditDefensePage() {
               <input
                 type="radio"
                 name="extUnivMode"
+                className="accent-brand-600"
                 checked={externalExaminer.universityMode === "custom"}
                 onChange={() => {
                   setExternalExaminer((r) => ({
@@ -565,7 +571,7 @@ export function EditDefensePage() {
                 setExternalExaminer((r) => ({ ...r, universityId: e.target.value }));
                 setErrors((er) => ({ ...er, externalUniversity: "" }));
               }}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/15"
             >
               <option value="">انتخاب دانشگاه</option>
               {universities.map((u) => (
@@ -581,15 +587,15 @@ export function EditDefensePage() {
                   setErrors((er) => ({ ...er, externalUniversity: "" }));
                 }}
                 placeholder="مثلاً: پژوهشگاه دانش‌های بنیادی"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/15"
               />
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1.5 text-xs text-slate-500">
                 کارشناس آموزش پیش از تأیید درخواست، این نام را به فهرست دانشگاه‌ها متصل می‌کند.
               </p>
             </div>
           )}
           {errors.externalUniversity && (
-            <p className="text-xs text-red-600">{errors.externalUniversity}</p>
+            <p className="text-xs font-medium text-rose-600">{errors.externalUniversity}</p>
           )}
         </div>
       </div>
@@ -597,7 +603,7 @@ export function EditDefensePage() {
       <button
         type="submit"
         disabled={saving}
-        className="rounded-lg bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+        className="rounded-xl bg-brand-600 px-7 py-3 text-sm font-semibold text-white shadow-sm shadow-brand-900/15 transition hover:bg-brand-700 disabled:opacity-50"
       >
         {saving ? "در حال ارسال..." : "ذخیره و ارسال مجدد"}
       </button>

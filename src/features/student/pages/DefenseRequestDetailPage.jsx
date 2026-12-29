@@ -166,7 +166,7 @@ export function DefenseRequestDetailPage() {
           </div>
         )}
         {data.rejectionReason && (
-          <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          <p className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-800">
             <span className="font-semibold">دلیل رد:</span>{" "}
             {data.rejectionReason}
           </p>
@@ -197,9 +197,9 @@ export function DefenseRequestDetailPage() {
                   return (
                     <label
                       key={slotKey}
-                      className={`flex cursor-pointer items-center gap-3 rounded-lg border bg-white px-3 py-2.5 text-sm transition ${
+                      className={`flex cursor-pointer items-center gap-3 rounded-xl border bg-white px-3.5 py-2.5 text-sm transition ${
                         checked
-                          ? "border-brand-500 bg-blue-50/70 font-semibold text-brand-700"
+                          ? "border-brand-500 bg-brand-50/70 font-semibold text-brand-800"
                           : "border-slate-200 hover:bg-slate-50"
                       }`}
                     >

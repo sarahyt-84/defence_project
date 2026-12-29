@@ -13,7 +13,7 @@ const LOGIN_PROMPT = (
     </p>
     <Link
       to="/login"
-      className="inline-block rounded-lg bg-slate-800 px-12 py-2.5 text-sm font-bold text-white transition hover:bg-slate-700"
+      className="inline-block rounded-xl border border-white/25 bg-white/10 px-12 py-2.5 text-sm font-bold text-white backdrop-blur-xs transition hover:bg-white/20"
     >
       ورود
     </Link>
@@ -67,14 +67,14 @@ export function ResetPasswordPage() {
         </h1>
 
         {!token ? (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+          <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">
             <p className="font-bold">لینک بازیابی معتبر نیست.</p>
-            <p className="mt-1 text-xs">
+            <p className="mt-1 text-xs leading-5">
               توکن بازیابی رمز عبور در آدرس یافت نشد. دوباره درخواست بازیابی ثبت کنید.
             </p>
             <Link
               to="/forgot-password"
-              className="mt-4 inline-block rounded-lg bg-slate-800 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-700"
+              className="mt-4 inline-block rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-brand-700"
             >
               درخواست لینک جدید
             </Link>
@@ -114,7 +114,7 @@ export function ResetPasswordPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-lg bg-brand-600 py-2.5 text-sm font-bold text-white transition hover:bg-brand-700 disabled:opacity-60"
+              className="w-full rounded-xl bg-brand-600 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-brand-700 disabled:opacity-60"
             >
               {submitting ? "در حال ذخیره..." : "ثبت رمز عبور جدید"}
             </button>

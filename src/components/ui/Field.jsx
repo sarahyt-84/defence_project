@@ -25,7 +25,7 @@ export function Field({ label, error, required, hint, isSubmitted, children }) {
   return (
     <label className="mb-4 block">
       <span className="mb-1.5 block text-sm font-medium text-slate-700">
-        {label} {showStar && <span className="text-red-500">*</span>}
+        {label} {showStar && <span className="text-rose-500">*</span>}
       </span>
 
       {/* وضعیت خطا به TextInput / Select منتقل می‌شود تا کادر قرمز شود */}
@@ -36,11 +36,11 @@ export function Field({ label, error, required, hint, isSubmitted, children }) {
       )}
 
       {hint && !showError && (
-        <span className="mt-1 block text-xs text-slate-400">{hint}</span>
+        <span className="mt-1.5 block text-xs text-slate-500">{hint}</span>
       )}
 
       {showError && (
-        <span role="alert" className="mt-1 block text-xs text-red-500">
+        <span role="alert" className="mt-1.5 block text-xs font-medium text-rose-600">
           {error}
         </span>
       )}
@@ -76,15 +76,15 @@ export function TextInput({ error, className = "", name, onChange, ...props }) {
     : onChange;
 
   const state = error
-    ? "border-red-400 focus:border-red-500 focus:ring-red-500"
-    : "border-slate-300 focus:border-brand-500 focus:ring-brand-500";
+    ? "border-rose-400 bg-rose-50/30 focus:border-rose-500 focus:bg-white focus:ring-rose-500/20"
+    : "border-slate-200 bg-slate-50/60 hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:ring-brand-500/15";
 
   return (
     <>
       <input
         name={name}
         aria-invalid={error ? true : undefined}
-        className={`w-full rounded-lg border px-3 py-2 text-sm text-slate-800 outline-none transition-colors focus:ring-1 ${state} ${className}`}
+        className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition-all focus:ring-2 ${state} ${className}`}
         {...attrs}
         // اگر فیلتر داریم، طول را خودِ فیلتر محدود می‌کند؛ maxLength مرورگر متن paste شده را
         // قبل از پاک‌سازی می‌برد (مثلاً «0912-345 6789» یک رقم کم می‌آورد)

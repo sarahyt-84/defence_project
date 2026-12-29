@@ -42,7 +42,7 @@ const LOGIN_PROMPT = (
     </p>
     <Link
       to="/login"
-      className="inline-block rounded-lg bg-slate-800 px-12 py-2.5 text-sm font-bold text-white transition hover:bg-slate-700"
+      className="inline-block rounded-xl border border-white/25 bg-white/10 px-12 py-2.5 text-sm font-bold text-white backdrop-blur-xs transition hover:bg-white/20"
     >
       ورود
     </Link>

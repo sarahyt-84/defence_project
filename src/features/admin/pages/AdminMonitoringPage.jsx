@@ -9,7 +9,7 @@ import { formatDateTimeFa } from "../../../lib/formatters.js";
 import { admin } from "../../../services/api.js";
 
 const KPI_CONFIG = [
-  { key: "studentsCount", label: "دانشجویان", icon: GraduationCap, color: "bg-blue-50 text-blue-700" },
+  { key: "studentsCount", label: "دانشجویان", icon: GraduationCap, color: "bg-brand-50 text-brand-700" },
   { key: "professorsCount", label: "اساتید", icon: Users, color: "bg-indigo-50 text-indigo-700" },
   { key: "pendingVerificationsCount", label: "در انتظار احراز هویت", icon: ShieldAlert, color: "bg-amber-50 text-amber-700" },
   { key: "activeRequestsCount", label: "درخواست‌های فعال", icon: ClipboardList, color: "bg-purple-50 text-purple-700" },

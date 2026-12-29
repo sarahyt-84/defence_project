@@ -148,7 +148,7 @@ function FreeTimesModal({ thesis, open, busy, onClose, onSave }) {
           <button
             type="button"
             onClick={addSlot}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-brand-300 bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-blue-50"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50/50 px-3.5 py-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-50"
           >
             <Plus size={14} />
             افزودن بازه زمانی

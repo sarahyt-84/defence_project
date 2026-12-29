@@ -49,15 +49,15 @@ export function ReasonDialog({
       aria-labelledby="reason-dialog-title"
     >
       <div
-        className="absolute inset-0 bg-black/40"
+        className="absolute inset-0 bg-slate-900/45 backdrop-blur-[2px]"
         onClick={() => !busy && onCancel()}
       />
-      <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-        <h2 id="reason-dialog-title" className="text-lg font-bold text-slate-800">
+      <div className="relative w-full max-w-md rounded-2xl border border-slate-100 bg-white p-6 shadow-2xl">
+        <h2 id="reason-dialog-title" className="text-lg font-bold text-slate-900">
           {title}
         </h2>
         {description && (
-          <p className="mt-1 text-xs leading-5 text-slate-500">{description}</p>
+          <p className="mt-1.5 text-xs leading-5 text-slate-500">{description}</p>
         )}
         <div className="mt-4">
           <TextArea
@@ -73,12 +73,12 @@ export function ReasonDialog({
             autoFocus
           />
         </div>
-        <div className="mt-4 flex justify-end gap-2">
+        <div className="mt-5 flex justify-end gap-2.5">
           <button
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -86,9 +86,9 @@ export function ReasonDialog({
             type="button"
             onClick={handleConfirm}
             disabled={busy}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 ${
+            className={`rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-xs transition disabled:opacity-50 ${
               danger
-                ? "bg-red-600 hover:bg-red-700"
+                ? "bg-rose-600 hover:bg-rose-700"
                 : "bg-brand-600 hover:bg-brand-700"
             }`}
           >

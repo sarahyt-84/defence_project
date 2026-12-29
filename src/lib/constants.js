@@ -62,15 +62,15 @@ export const REQUEST_STATUS_LABELS = {
 };
 
 export const REQUEST_STATUS_COLORS = {
-  [REQUEST_STATUS.DRAFT]: "bg-slate-100 text-slate-700",
-  [REQUEST_STATUS.PENDING_EXPERT]: "bg-amber-100 text-amber-800",
-  [REQUEST_STATUS.PENDING_PROFESSORS]: "bg-blue-100 text-blue-800",
-  [REQUEST_STATUS.NEEDS_REVISION]: "bg-orange-100 text-orange-800",
-  [REQUEST_STATUS.PENDING_STUDENT_APPROVAL]: "bg-purple-100 text-purple-800",
-  [REQUEST_STATUS.PENDING_FINAL_EXPERT]: "bg-indigo-100 text-indigo-800",
-  [REQUEST_STATUS.APPROVED]: "bg-green-100 text-green-800",
-  [REQUEST_STATUS.REJECTED_BY_EXPERT]: "bg-red-100 text-red-800",
-  [REQUEST_STATUS.CANCELLED]: "bg-slate-200 text-slate-600",
+  [REQUEST_STATUS.DRAFT]: "bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200",
+  [REQUEST_STATUS.PENDING_EXPERT]: "bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200",
+  [REQUEST_STATUS.PENDING_PROFESSORS]: "bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-200",
+  [REQUEST_STATUS.NEEDS_REVISION]: "bg-orange-50 text-orange-800 ring-1 ring-inset ring-orange-200",
+  [REQUEST_STATUS.PENDING_STUDENT_APPROVAL]: "bg-violet-50 text-violet-800 ring-1 ring-inset ring-violet-200",
+  [REQUEST_STATUS.PENDING_FINAL_EXPERT]: "bg-indigo-50 text-indigo-800 ring-1 ring-inset ring-indigo-200",
+  [REQUEST_STATUS.APPROVED]: "bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-200",
+  [REQUEST_STATUS.REJECTED_BY_EXPERT]: "bg-rose-50 text-rose-800 ring-1 ring-inset ring-rose-200",
+  [REQUEST_STATUS.CANCELLED]: "bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200",
 };
 
 // ───────────── وضعیت هر عضو تیم (۶ وضعیت) ─────────────
@@ -93,12 +93,12 @@ export const MEMBER_STATUS_LABELS = {
 };
 
 export const MEMBER_STATUS_COLORS = {
-  [MEMBER_STATUS.PENDING_RESPONSE]: "bg-amber-100 text-amber-800",
-  [MEMBER_STATUS.PENDING_TIME]: "bg-blue-100 text-blue-800",
-  [MEMBER_STATUS.TIME_RECORDED]: "bg-green-100 text-green-800",
-  [MEMBER_STATUS.REJECTED]: "bg-red-100 text-red-800",
-  [MEMBER_STATUS.INCOMPATIBLE]: "bg-orange-100 text-orange-800",
-  [MEMBER_STATUS.REPLACED]: "bg-gray-100 text-gray-700",
+  [MEMBER_STATUS.PENDING_RESPONSE]: "bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200",
+  [MEMBER_STATUS.PENDING_TIME]: "bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-200",
+  [MEMBER_STATUS.TIME_RECORDED]: "bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-200",
+  [MEMBER_STATUS.REJECTED]: "bg-rose-50 text-rose-800 ring-1 ring-inset ring-rose-200",
+  [MEMBER_STATUS.INCOMPATIBLE]: "bg-orange-50 text-orange-800 ring-1 ring-inset ring-orange-200",
+  [MEMBER_STATUS.REPLACED]: "bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200",
 };
 
 // ───────────── دعوت داور خارجی ─────────────
@@ -117,10 +117,10 @@ export const INVITATION_STATUS_LABELS = {
 };
 
 export const INVITATION_STATUS_COLORS = {
-  [INVITATION_STATUS.SENT]: "bg-blue-100 text-blue-800",
-  [INVITATION_STATUS.ACCEPTED]: "bg-green-100 text-green-800",
-  [INVITATION_STATUS.EXPIRED]: "bg-gray-100 text-gray-700",
-  [INVITATION_STATUS.REVOKED]: "bg-red-100 text-red-800",
+  [INVITATION_STATUS.SENT]: "bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-200",
+  [INVITATION_STATUS.ACCEPTED]: "bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-200",
+  [INVITATION_STATUS.EXPIRED]: "bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200",
+  [INVITATION_STATUS.REVOKED]: "bg-rose-50 text-rose-800 ring-1 ring-inset ring-rose-200",
 };
 
 // ───────────── احراز هویت استاد توسط کارشناس ─────────────

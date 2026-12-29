@@ -48,7 +48,7 @@ function MemberRow({ member, canFixUniversity, onResolveUniversity, universities
           <p className="text-xs text-slate-500">{roles || "—"}</p>
         </div>
         <div className="flex flex-wrap items-center gap-1">
-          {member.isNew && <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] text-blue-700">جدید</span>}
+          {member.isNew && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-700 ring-1 ring-inset ring-brand-600/20">جدید</span>}
           {member.status && <StatusBadge type="member" value={member.status} />}
         </div>
       </div>

@@ -13,8 +13,8 @@ export function UnauthorizedPage() {
   };
 
   return (
-    <div className="mx-auto mt-20 max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-      <h1 className="text-xl font-bold text-red-600">شما به این صفحه دسترسی ندارید.</h1>
+    <div className="mx-auto mt-20 max-w-md rounded-2xl border border-slate-200/90 bg-white p-8 text-center shadow-sm">
+      <h1 className="text-xl font-bold text-rose-600">شما به این صفحه دسترسی ندارید.</h1>
       {user ? (
         <>
           <p className="mt-3 text-sm leading-6 text-slate-600">
@@ -25,14 +25,14 @@ export function UnauthorizedPage() {
           <div className="mt-6 flex flex-col gap-3">
             <Link
               to={ROLE_HOME_PATH[user.systemRole] ?? "/"}
-              className="rounded-lg bg-slate-800 px-6 py-2 text-sm font-semibold text-white hover:bg-slate-700"
+              className="rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-brand-700"
             >
               رفتن به داشبورد من
             </Link>
             <button
               type="button"
               onClick={switchAccount}
-              className="rounded-lg border border-slate-300 px-6 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              className="rounded-xl border border-slate-200 bg-white px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
             >
               خروج و ورود با حساب دیگر
             </button>
@@ -41,7 +41,7 @@ export function UnauthorizedPage() {
       ) : (
         <Link
           to="/login"
-          className="mt-6 inline-block rounded-lg bg-slate-800 px-6 py-2 text-sm font-semibold text-white hover:bg-slate-700"
+          className="mt-6 inline-block rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-brand-700"
         >
           ورود به سامانه
         </Link>
