@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { CalendarClock, Plus, Trash2 } from "lucide-react";
 import { EmptyState } from "../../../components/ui/EmptyState.jsx";
 import { ErrorBox } from "../../../components/ui/ErrorBox.jsx";
+import { JalaliDatePicker } from "../../../components/ui/JalaliDatePicker.jsx";
 import { Loading } from "../../../components/ui/Loading.jsx";
 import { ReasonDialog } from "../../../components/ui/ReasonDialog.jsx";
 import { StatusBadge } from "../../../components/ui/StatusBadge.jsx";
+import { TimePicker24 } from "../../../components/ui/TimePicker24.jsx";
 import { useToast } from "../../../components/layout/ToastProvider.jsx";
 import { DEGREE_LEVEL_LABELS, REQUEST_STATUS } from "../../../lib/constants.js";
 import {
@@ -108,36 +110,45 @@ function FreeTimesModal({ thesis, open, busy, onClose, onSave }) {
         </p>
 
         <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="block text-xs font-medium text-slate-700">
-              تاریخ
-              <input
-                type="date"
+          <div className="grid gap-3 sm:grid-cols-[1.35fr_1fr_1fr]">
+            <div className="block text-xs font-medium text-slate-700">
+              <label htmlFor="free-time-date" className="block">
+                تاریخ (شمسی)
+              </label>
+              <JalaliDatePicker
+                id="free-time-date"
                 min={rangeStart || undefined}
                 max={rangeEnd || undefined}
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-brand-500"
+                onChange={setDate}
+                ariaLabel="انتخاب تاریخ شمسی"
+                className="mt-1"
               />
-            </label>
-            <label className="block text-xs font-medium text-slate-700">
-              از ساعت
-              <input
-                type="time"
+            </div>
+            <div className="block text-xs font-medium text-slate-700">
+              <label htmlFor="free-time-start" className="block">
+                از ساعت
+              </label>
+              <TimePicker24
+                id="free-time-start"
                 value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-brand-500"
+                onChange={setStartTime}
+                ariaLabel="انتخاب ساعت شروع (۲۴ ساعته)"
+                className="mt-1"
               />
-            </label>
-            <label className="block text-xs font-medium text-slate-700">
-              تا ساعت
-              <input
-                type="time"
+            </div>
+            <div className="block text-xs font-medium text-slate-700">
+              <label htmlFor="free-time-end" className="block">
+                تا ساعت
+              </label>
+              <TimePicker24
+                id="free-time-end"
                 value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-brand-500"
+                onChange={setEndTime}
+                ariaLabel="انتخاب ساعت پایان (۲۴ ساعته)"
+                className="mt-1"
               />
-            </label>
+            </div>
           </div>
           <button
             type="button"

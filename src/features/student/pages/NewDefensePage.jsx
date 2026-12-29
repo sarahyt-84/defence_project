@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { defenseRequests, reference, professors } from "../../../services/api.js";
 import { useToast } from "../../../components/layout/ToastProvider.jsx";
 import { Loading } from "../../../components/ui/Loading.jsx";
+import { JalaliDatePicker } from "../../../components/ui/JalaliDatePicker.jsx";
 import { TEAM_ROLES, TEAM_ROLE_LABELS } from "../../../lib/constants.js";
 import { extractDateOnly } from "../../../lib/formatters.js";
 
@@ -334,24 +335,31 @@ export function NewDefensePage() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700">تاریخ شروع بازه پیشنهادی</label>
-            <input
-              type="date"
-              name="defenseStartDate"
+            <label htmlFor="defense-start-date" className="mb-1.5 block text-sm font-medium text-slate-700">تاریخ شروع بازه پیشنهادی (شمسی)</label>
+            <JalaliDatePicker
+              id="defense-start-date"
+              variant="form"
               value={form.defenseStartDate}
-              onChange={handleChange}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/15"
+              onChange={(dateStr) => {
+                setForm((f) => ({ ...f, defenseStartDate: dateStr }));
+                setErrors((er) => ({ ...er, defenseStartDate: "", defenseEndDate: "" }));
+              }}
+              ariaLabel="انتخاب تاریخ شروع بازه پیشنهادی (شمسی)"
             />
             {errors.defenseStartDate && <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.defenseStartDate}</p>}
           </div>
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700">تاریخ پایان بازه پیشنهادی</label>
-            <input
-              type="date"
-              name="defenseEndDate"
+            <label htmlFor="defense-end-date" className="mb-1.5 block text-sm font-medium text-slate-700">تاریخ پایان بازه پیشنهادی (شمسی)</label>
+            <JalaliDatePicker
+              id="defense-end-date"
+              variant="form"
+              min={form.defenseStartDate || undefined}
               value={form.defenseEndDate}
-              onChange={handleChange}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/15"
+              onChange={(dateStr) => {
+                setForm((f) => ({ ...f, defenseEndDate: dateStr }));
+                setErrors((er) => ({ ...er, defenseEndDate: "" }));
+              }}
+              ariaLabel="انتخاب تاریخ پایان بازه پیشنهادی (شمسی)"
             />
             {errors.defenseEndDate && <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.defenseEndDate}</p>}
           </div>
