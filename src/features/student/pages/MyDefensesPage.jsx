@@ -4,19 +4,37 @@ import { EmptyState } from "../../../components/ui/EmptyState.jsx";
 import { ErrorBox } from "../../../components/ui/ErrorBox.jsx";
 import { Loading } from "../../../components/ui/Loading.jsx";
 import { StatusBadge } from "../../../components/ui/StatusBadge.jsx";
+import { useToast } from "../../../components/layout/ToastProvider.jsx";
 import { toPersianDigits } from "../../../lib/digits.js";
 import {
   formatDateTimeFa,
   formatTeamRoles,
 } from "../../../lib/formatters.js";
-import { defenseRequests } from "../../../services/api.js";
+import { defenseRequests, files } from "../../../services/api.js";
 
 /** صفحه‌ی دفاع‌های من (دانشجو - گام ۸): نمایش جلسات دفاع تأییدشده و صورت‌جلسه */
 export function MyDefensesPage() {
+  const { error: toastError } = useToast();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [downloadingId, setDownloadingId] = useState(null);
+
+  const handleDownloadMinutes = async (d) => {
+    if (!d.minutes?.fileUrl || downloadingId != null) return;
+    setDownloadingId(d.id);
+    try {
+      await files.downloadMinutes(
+        d.minutes.fileUrl,
+        `minutes-${d.thesisCode || d.id}-v${d.minutes.version ?? 1}.pdf`
+      );
+    } catch (err) {
+      toastError(err.message);
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -126,15 +144,17 @@ export function MyDefensesPage() {
 
               {d.minutes?.fileUrl && (
                 <div className="mt-4">
-                  <a
-                    href={d.minutes.fileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-100"
+                  <button
+                    type="button"
+                    disabled={downloadingId === d.id}
+                    onClick={() => handleDownloadMinutes(d)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-100 disabled:opacity-50"
                   >
                     <FileText size={14} />
-                    دریافت صورت‌جلسه (نسخه {toPersianDigits(d.minutes.version ?? 1)})
-                  </a>
+                    {downloadingId === d.id
+                      ? "در حال دریافت..."
+                      : `دریافت صورت‌جلسه (نسخه ${toPersianDigits(d.minutes.version ?? 1)})`}
+                  </button>
                 </div>
               )}
             </li>

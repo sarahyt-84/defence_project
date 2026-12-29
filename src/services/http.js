@@ -1,7 +1,19 @@
-const BASE_URL = import.meta.env.DEV
-  ? "/api"
-  : "https://consolidated-both-ultram-clone.trycloudflare.com";
-console.log("🔗 Connected to API:", BASE_URL === "/api" ? "https://consolidated-both-ultram-clone.trycloudflare.com (via /api proxy)" : BASE_URL);
+const RAW_ENV_URL = (import.meta.env.VITE_API_URL || "")
+  .trim()
+  .replace(/\/+$/, "")
+  .replace(/\/api$/i, "");
+
+// در محیط توسعه به‌دلیل محدودیت احتمالی CORS، درخواست‌ها از پروکسی /api (با هدف VITE_API_URL) عبور می‌کنند
+export const BASE_URL = import.meta.env.DEV ? "/api" : RAW_ENV_URL;
+
+function buildUrl(path) {
+  if (!BASE_URL) {
+    throw new Error("متغیر VITE_API_URL در فایل .env تنظیم نشده است.");
+  }
+  const cleanPath = String(path || "").startsWith("/") ? path : `/${path}`;
+  return `${BASE_URL}${cleanPath}`;
+}
+
 const TOKEN_KEY = "auth_token";
 
 /** وقتی سرور 401 بدهد (نشست منقضی) و کاربر وارد شده بود، این رویداد پخش می‌شود */
@@ -26,6 +38,8 @@ const STATUS_MESSAGES = {
   403: "شما به این بخش دسترسی ندارید.",
   404: "مورد موردنظر پیدا نشد.",
   409: "این اطلاعات قبلاً ثبت شده است.",
+  410: "این لینک منقضی یا قبلاً استفاده شده است.",
+  429: "تعداد درخواست‌ها بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید.",
   500: "خطای داخلی سرور. لطفاً بعداً تلاش کنید.",
 };
 const DEFAULT_MESSAGE = "خطایی رخ داد. لطفاً دوباره تلاش کنید.";
@@ -62,7 +76,7 @@ export async function request(path, { method = "GET", body, timeoutMs = REQUEST_
 
   let response;
   try {
-    response = await fetch(`${BASE_URL}${path}`, {
+    response = await fetch(buildUrl(path), {
       method,
       headers,
       signal: controller?.signal,
@@ -104,4 +118,79 @@ export async function request(path, { method = "GET", body, timeoutMs = REQUEST_
   }
 
   return data;
+}
+
+/** دانلود فایل محافظت‌شده با هدر Authorization (مثل صورت‌جلسه PDF) */
+export async function downloadFile(pathOrUrl, { fallbackName = "minutes.pdf", timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
+  const token = getToken();
+  const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+  let url = String(pathOrUrl || "").trim();
+  if (!/^https?:\/\//i.test(url)) {
+    const cleanPath = url.startsWith("/") ? url : `/${url}`;
+    // جلوگیری از تکرار پیشوند /api وقتی fileUrl خودش با /api شروع شود
+    const relative =
+      BASE_URL === "/api" && /^\/api(\/|$)/i.test(cleanPath)
+        ? cleanPath
+        : buildUrl(cleanPath);
+    url = relative;
+  }
+
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
+  let response;
+  try {
+    response = await fetch(url, {
+      method: "GET",
+      headers,
+      signal: controller?.signal,
+    });
+  } catch (err) {
+    if (err?.name === "AbortError") {
+      throw new Error("پاسخ سرور بیش از حد طول کشید. لطفاً دوباره تلاش کنید.", { cause: err });
+    }
+    throw new Error("ارتباط با سرور برقرار نشد. لطفاً دوباره تلاش کنید.", { cause: err });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+
+  if (!response.ok) {
+    let message = "";
+    try {
+      const data = await response.json();
+      message = data?.message || "";
+    } catch {
+      message = "";
+    }
+    if (response.status === 401 && token) {
+      clearToken();
+      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+    }
+    const error = new Error(
+      message || STATUS_MESSAGES[response.status] || DEFAULT_MESSAGE
+    );
+    error.status = response.status;
+    throw error;
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get("content-disposition") || "";
+  const utf8Match = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+  const plainMatch = /filename="?([^";]+)"?/i.exec(disposition);
+  const filename = utf8Match
+    ? decodeURIComponent(utf8Match[1])
+    : plainMatch
+    ? plainMatch[1]
+    : fallbackName;
+
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = objectUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+  return { blob, filename };
 }

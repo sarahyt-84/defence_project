@@ -1,24 +1,32 @@
-import { request, setToken, clearToken } from "./http.js";
+import { request, downloadFile, setToken, clearToken } from "./http.js";
 import { normalizeDigits } from "../lib/digits.js";
 
 // شناسه‌ی لیست‌ها از <select> همیشه رشته است: عددی بود عدد می‌شود، خالی بود null
 const toId = (v) =>
   v === "" || v == null ? null : /^\d+$/.test(String(v)) ? Number(v) : v;
 
-/** بدنه‌ی ثبت‌نام: بدون تکرار رمز، شناسه‌ها عدد/null، سال ورود عدد */
+/** بدنه‌ی ثبت‌نام: بدون تکرار رمز، شناسه‌ها عدد/null، سال ورود عدد، کدملی خالی حذف می‌شود */
 function buildRegisterPayload(form) {
   const { confirmPassword: _confirm, ...payload } = form;
   for (const key of ["universityId", "fieldId", "orientationId"]) {
     if (key in payload) payload[key] = toId(payload[key]);
   }
   if ("entryYear" in payload) payload.entryYear = Number(payload.entryYear);
+  if ("nationalCode" in payload && !String(payload.nationalCode ?? "").trim()) {
+    delete payload.nationalCode;
+  }
   return payload;
 }
 
-/** بدنه‌ی ویرایش پروفایل: شناسه‌ی گرایش عدد/null می‌شود */
+/** بدنه‌ی ویرایش پروفایل: شناسه‌ها عدد/null و سال ورود عدد می‌شود */
 function buildProfilePayload(data) {
   const payload = { ...data };
-  if ("orientationId" in payload) payload.orientationId = toId(payload.orientationId);
+  for (const key of ["universityId", "fieldId", "orientationId"]) {
+    if (key in payload) payload[key] = toId(payload[key]);
+  }
+  if ("entryYear" in payload && payload.entryYear !== "" && payload.entryYear != null) {
+    payload.entryYear = Number(payload.entryYear);
+  }
   return payload;
 }
 
@@ -217,6 +225,18 @@ export const expert = {
       body: payload,
     });
   },
+  async returnSlot(id, reason) {
+    return request(`/expert/defenses/${encodeURIComponent(id)}/return-slot`, {
+      method: "POST",
+      body: { reason },
+    });
+  },
+  async cancelDefense(id, reason) {
+    return request(`/expert/defenses/${encodeURIComponent(id)}/cancel`, {
+      method: "POST",
+      body: { reason },
+    });
+  },
   async uploadMinutes(id, file) {
     const formData = new FormData();
     formData.append("file", file);
@@ -312,5 +332,12 @@ export const admin = {
 export const professors = {
   async list() {
     return request("/lookups/professors");
+  },
+};
+
+// ---------------- FILES (Authenticated Downloads) ----------------
+export const files = {
+  async downloadMinutes(fileUrl, fallbackName = "minutes.pdf") {
+    return downloadFile(fileUrl, { fallbackName });
   },
 };

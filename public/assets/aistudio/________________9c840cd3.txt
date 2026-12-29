@@ -1,0 +1,248 @@
+نقش تو: برنامه‌نویس فرانت (React) «سامانه ثبت و هماهنگی زمان دفاع پایان‌نامه». بک‌اند ASP.NET Core + MySQL آماده است و تمام قرارداد API زیر دقیقاً مطابق کد واقعی است. فرانت باید فقط از همین APIها استفاده کند (mock حذف شود).
+
+================================================================
+۰) قراردادهای کلی
+================================================================
+- آدرس پایه: متغیر محیطی (Vite: VITE_API_URL / CRA: REACT_APP_API_URL)؛ بدون "/" آخر و بدون "/api". در توسعه http://localhost:5080 است (پشت تونل Cloudflare آدرس هر بار عوض می‌شود). موقع ساخت آدرس مطمئن شوید "//" ایجاد نمی‌شود.
+- همه‌ی بدنه‌ها JSON با Content-Type: application/json؛ فیلدها camelCase.
+- توکن JWT بعد از ورود با کلید auth_token در localStorage بماند و در همه‌ی درخواست‌های بعدی هدر Authorization: Bearer <token> برود. اعتبار توکن ۱۲۰ دقیقه است.
+- هر خطایی این شکل است (message فارسی را مستقیم در Toast نشان بدهید):
+    { "message": "..." }
+  و خطای اعتبارسنجی فیلدها:
+    { "message": "...", "errors": { "نام‌فیلد": "پیام فارسی" } }   (مقدار هر کلید رشته است، نه آرایه؛ کلیدها همان نام فیلدهای فرم‌اند؛ پیام را زیر همان فیلد نشان بدهید.)
+- کدهای وضعیت HTTP: 200/201 موفق، 400 اعتبارسنجی، 401 توکن نامعتبر/منقضی/غیرفعال (توکن پاک شود و کاربر به صفحه‌ی ورود برود؛ فقط ورود با رمز اشتباه هم 401 می‌دهد)، 403 نقش نامناسب یا حساب غیرفعال در ورود، 404 پیدا نشد، 409 تعارض/وضعیت نامناسب، 410 لینک منقضی/استفاده‌شده، 429 تعداد درخواست زیاد (پیام را نشان بدهید).
+- تاریخ و ساعت:
+  • تاریخ‌ساعت‌ها (createdAt, finalStart, sentAt, ...) همیشه ISO 8601 به UTC با پسوند Z. برای نمایش به وقت ایران (UTC+3:30، بدون ساعت تابستانی) و در صورت نیاز جلالی تبدیل کنید.
+  • فقط‌تاریخ‌ها (بازه‌ی دفاع) فرمت yyyy-MM-dd. موقع ارسال هم دقیقاً همین قالب را بفرستید (نه toISOString، چون روز جابه‌جا می‌شود).
+  • زمان‌های آزاد استاد و هر تاریخ‌ساعت ارسالی: ISO با Z (ورودی وقت ایران را به UTC تبدیل کنید).
+- شناسه‌ها: در بعضی APIها رشته (مثلاً API دانشجو و لیست‌های lookups) و در بعضی عدد (API کارشناس و استاد) هستند. ورودی هر دو شکل پذیرفته می‌شود؛ در فرانت همیشه با String(id) مقایسه کنید.
+- ارقام فارسی/عربی در ورودی‌ها سمت بک‌اند نرمال می‌شوند.
+- محدودیت نرخ: 30 درخواست در دقیقه برای /auth/login و ثبت‌نام؛ 10 در دقیقه برای forgot/reset password و /invitations/*؛ در صورت 429 پیام را نمایش دهید.
+- مقدار ناشناخته‌ی status/action/role را هرگز خطا ندهید؛ همان متن خام (یا «—») را نشان بدهید.
+
+================================================================
+۱) نقش‌ها و مقدارهای ثابت
+================================================================
+نقش‌ها (systemRole): student | professor | expert | admin
+صفحه‌ی خانه بعد از ورود (پیشنهادی): student -> /student ، professor -> /professor ، expert -> /expert/requests ، admin -> /admin/users
+
+وضعیت درخواست دفاع (status؛ در API دانشجو statusLabel فارسی هم دارد):
+  draft (پیش‌نویس) | pending_expert (در انتظار تایید کارشناس) | pending_professors (در انتظار بررسی توسط استاد) |
+  needs_revision (نیازمند اصلاح) | pending_student_approval (در انتظار تایید دانشجو، یعنی انتخاب زمان) |
+  pending_final_expert (در انتظار تایید نهایی کارشناس) | approved (تایید شده) | rejected_by_expert (رد شده) | cancelled (لغو شده)
+وضعیت عضو تیم علمی:
+  pending_response (در انتظار پاسخ همکاری) | pending_time (در انتظار ثبت زمان) | time_recorded (زمان‌ها ثبت شد) |
+  rejected (رد شده) | incompatible (ناسازگار با بازه) | replaced (جایگزین شده؛ معمولاً نمایش داده نمی‌شود)
+نقش‌های تیم: supervisor (استاد راهنما) | advisor (استاد مشاور) | internal_examiner (داور داخلی) | external_examiner (داور خارجی)
+مقطع: master | phd
+مرتبه‌ی علمی: instructor (مربی) | assistant_professor (استادیار) | associate_professor (دانشیار) | professor (استاد)
+تأیید هویت استاد: pending | verified
+وضعیت دعوت داور خارجی: sent | accepted | expired | revoked
+================================================================
+۲) جریان کلی فرایند (برای ساخت UI و فعال/غیرفعال کردن دکمه‌ها)
+================================================================
+۱. دانشجو درخواست را می‌سازد (draft) و ارسال می‌کند -> pending_expert.
+۲. کارشناس تأیید می‌کند -> pending_professors (به هر استاد اعلان همکاری می‌رود؛ برای داور خارجی بدون حساب ایمیل دعوت) یا رد می‌کند -> rejected_by_expert (پایانی؛ دانشجو درخواست جدید می‌سازد).
+۳. هر استاد «می‌پذیرم» (-> pending_time) یا «نمی‌پذیرم با دلیل» (-> درخواست needs_revision و عضو rejected). بعد زمان‌های آزادش را ثبت می‌کند (-> time_recorded) یا «در این بازه آزاد نیستم» می‌زند (-> needs_revision و عضو incompatible).
+۴. وقتی همه‌ی اعضای تیم زمان ثبت کنند، سامانه اشتراک زمان‌ها را به اسلات‌های دقیقاً ۶۰ دقیقه‌ای تبدیل می‌کند (اشتراک کمتر از یک ساعت اسلات نمی‌شود):
+   • اسلات هست -> pending_student_approval و دانشجو commonSlots را می‌بیند و یکی را انتخاب می‌کند -> pending_final_expert.
+   • اسلات نیست -> needs_revision (زمان‌ها پاک می‌شوند و اساتید باید بعد از اصلاح دانشجو و تأیید مجدد کارشناس دوباره ثبت کنند).
+۵. کارشناس در pending_final_expert:
+   • تأیید نهایی با مکان -> approved (در تقویم اساتید و «دفاع‌های من» دانشجو می‌آید) و بعد می‌تواند صورت‌جلسه (PDF) آپلود کند.
+   • «بازگرداندن زمان» با دلیل -> pending_student_approval (اگر اسلات دیگری مانده) یا needs_revision (اگر نمانده).
+   • «لغو فرایند» با دلیل -> rejected_by_expert (از pending_professors و pending_student_approval هم ممکن است).
+۶. دانشجو در needs_revision درخواست را اصلاح می‌کند (PUT) و دوباره ارسال می‌کند (submit). اگر بازه را عوض کند، زمان‌های ثبت‌شده‌ی اساتید باطل می‌شود ولی «پذیرفتن همکاری» حفظ می‌شود؛ بعد از تأیید مجدد کارشناس، اساتید اعلان می‌گیرند و زمان‌ها را دوباره ثبت می‌کنند. استادی که رد کرده بود اگر در تیم بماند دوباره درخواست همکاری می‌گیرد.
+۷. دانشجو می‌تواند در draft / pending_expert / pending_professors / needs_revision / pending_student_approval / pending_final_expert لغو کند (-> cancelled). فقط یک درخواست فعال هم‌زمان مجاز است (وگرنه 409).
+
+دلیل‌ها: reviewerComment در API دانشجو دلیل رد/بازگرداندن را دارد؛ وقتی status یکی از needs_revision / pending_student_approval / rejected_by_expert است، آن را نشان بدهید.
+
+================================================================
+۳) احراز هویت و حساب
+================================================================
+POST /auth/login            { username, password }
+   200 -> { token, user: { id, systemRole, username, fullName } }
+   400 فیلد خالی | 401 نام کاربری یا رمز اشتباه | 403 حساب غیرفعال | 429
+POST /auth/logout           بدون بدنه -> { ok: true } (توکن را در هر حال سمت کلاینت پاک کنید)
+GET  /auth/me               -> همان user (بعد از رفرش صفحه یک‌بار صدا بزنید؛ 401 یعنی خروج)
+POST /auth/forgot-password  { email } -> همیشه 200 { ok, message } (وجود یا نبود ایمیل لو نمی‌رود). لینک ایمیل: {FRONTEND_URL}/reset-password?token=...
+POST /auth/reset-password   { token, password } -> 200 | 400 | 410 (لینک منقضی/استفاده‌شده). رمز: ۸ تا ۶۴ کاراکتر با حداقل یک حرف انگلیسی و یک عدد. بعد از موفقیت همه‌ی نشست‌های قبلی باطل است؛ کاربر باید دوباره وارد شود.
+ثبت‌نام (پاسخ موفق 201 { message }، بدون توکن؛ بعد کاربر را به صفحه‌ی ورود ببرید):
+POST /auth/register/student
+   { firstName, lastName, nationalCode, studentCode, entryYear(عدد), fieldId, degreeLevel("master"|"phd"),
+     orientationId (الزامی), universityId, email, phone, username, password, confirmPassword }
+POST /auth/register/professor
+   { firstName, lastName, nationalCode, academicRank, department (متن آزاد ۲ تا ۶۰ کاراکتر), orientationId,
+     universityId, email, phone, username, password, confirmPassword }
+   خطاها: 400 با errors | 409 تکراری (username / email / nationalCode / studentCode) با errors و message مثل «نام کاربری از قبل وجود دارد.»
+   قوانین: نام و نام‌خانوادگی فارسی ۲ تا ۳۰ حرف | کدملی ۱۰ رقم با رقم کنترل معتبر | کد دانشجویی ۵ تا ۱۵ رقم |
+   سال ورود بین (سال شمسی جاری منهای ۱۲) و سال جاری | موبایل 09xxxxxxxxx | نام کاربری ^[A-Za-z][A-Za-z0-9_.]{3,19}$ |
+   رمز ۸ تا ۶۴ با حرف و عدد و confirmPassword برابر | ایمیل فقط دانشگاهی (دامنه به ac.ir یا edu ختم شود)، lowercase و trim.
+   استاد جدید با verificationStatus = pending ساخته می‌شود: می‌تواند وارد شود ولی تا تأیید کارشناس نمی‌تواند همکاری را بپذیرد (403 با پیام). برای نمایش بنر «حساب شما هنوز تأیید نشده» از GET /profile (فیلد verificationStatus) استفاده کنید.
+
+لیست‌های انتخابی (lookups):
+GET /lookups/universities            (بدون توکن) -> [{ id, name }]
+GET /lookups/fields                  (بدون توکن) -> [{ id, name }]  (رشته)
+GET /lookups/orientations[?fieldId=] (بدون توکن) -> [{ id, name, fieldId }]  گرایش‌ها وابسته به رشته‌اند؛ بعد از انتخاب رشته با fieldId بگیرید و با تغییر رشته گرایش انتخاب‌شده را خالی کنید. رشته‌ای که گرایش ندارد خالی برمی‌گرداند (در ثبت‌نام گرایش الزامی است).
+GET /lookups/professors              (با توکن، هر نقش) -> [{ id, name, fullName, firstName, lastName, academicRank, universityName, department }] فقط اساتید تأییدشده؛ id همان professorId است.
+
+پروفایل:
+GET /profile  -> { id, systemRole, username, fullName, firstName, lastName, email, phone, nationalCode }
+   + دانشجو: studentCode, entryYear, degreeLevel, universityId, fieldId, orientationId
+   + استاد: academicRank, department, universityId, fieldId, orientationId, verificationStatus
+PUT /profile  (پاسخ 200 = همان ساختار GET با داده‌ی به‌روز؛ بعدش fullName را در state عمومی به‌روز کنید)
+   دانشجو: { fullName (یا firstName+lastName جدا؛ برای نام‌خانوادگی چندکلمه‌ای جدا بفرستید), universityId, fieldId, orientationId (الزامی), entryYear }
+   استاد:  { fullName, universityId, orientationId, academicRank?, department? }
+   کارشناس/مدیر: { fullName }
+   ایمیل، نام کاربری، کدملی و کد دانشجویی قابل ویرایش نیستند.
+
+================================================================
+۴) دانشجو
+================================================================
+قالب هر درخواست (GET /defense-requests/my آرایه، GET /defense-requests/{id}، و پاسخ ثبت/ویرایش/ارسال/لغو):
+  { id (رشته), title, abstract, status (کد), statusLabel, createdAt, fieldId, orientationId, supervisorId,
+    defenseStartDate, defenseEndDate (yyyy-MM-dd؛ defenseDate همان defenseStartDate است), reviewerComment,
+    thesisCode, keywords: [..],
+    team: [ { id, professorId, name, professorName, fullName, roles: [..], role (نقش اول), roleLabel,
+              isExternal, status (کد عضو), statusLabel, rejectReason,
+              و فقط برای داور خارجی: email, universityId, universityName } ],
+    history: [ { fromStatus, toStatus, comment, changedAt } ]      <- فقط در GET /defense-requests/{id} و پاسخ‌های تغییر
+    commonSlots: [ { id, start, end } ]                            <- فقط وقتی status = pending_student_approval }
+  هر استاد یک آیتم team دارد (با آرایه‌ی roles)؛ داور خارجی بدون حساب هم یک آیتم جدا.
+POST /defense-requests  (201 با قالب بالا) و PUT /defense-requests/{id} (فقط در draft و needs_revision؛ 200)
+  بدنه: { thesisCode?, title (۳ تا ۲۵۵), abstract? (حداکثر ۵۰۰), keywords: [..] (حداکثر ۱۰ تا، هرکدام ≤۶۰),
+          fieldId, orientationId?, defenseStartDate, defenseEndDate, status: "draft" | "submitted",
+          team: [ ... ] }
+  اعضای team:
+    استاد داخلی:  { role: "supervisor" | "advisor" | "internal_examiner", professorId }
+    داور خارجی:   { role: "external_examiner", name, email, universityId } یا { ..., universityName } (متن آزاد؛ کارشناس قبل از تأیید آن را به فهرست دانشگاه‌ها وصل می‌کند)
+  قوانین: دقیقاً یک supervisor | حداکثر ۸ عضو | یک استاد می‌تواند چند نقش داشته باشد (هر نقش یک آیتم) ولی یک نقش را دوبار نه | اساتید باید تأییدشده باشند (از /lookups/professors) |
+          گرایش (اگر داده شود) باید متعلق به همان رشته باشد | تاریخ پایان قبل از شروع نباشد و بدون شروع نیاید | thesisCode حداکثر ۲۰ کاراکتر و یکتا (خالی بگذارید تا سامانه بسازد).
+          بازه‌ی شروع و پایان را در فرم الزامی کنید (بک‌اند اجبار نمی‌کند ولی بدون بازه، زمان مشترک معنی ندارد).
+  خطاها: 400 با errors (کلیدها: title, abstract, thesisCode, keywords, fieldId, orientationId, supervisorId, team, defenseStartDate, defenseEndDate, status) |
+          409 «شما از قبل یک درخواست دفاع فعال دارید.» | 409 ویرایش در وضعیت نامناسب
+  اگر status = "submitted" فرستاده شود، ثبت/ویرایش و ارسال یک‌جا انجام می‌شود.
+POST /defense-requests/{id}/submit  (از draft و needs_revision؛ 200 با قالب درخواست)
+POST /defense-requests/{id}/cancel  (200 با قالب درخواست؛ 409 اگر در وضعیت نامجاز باشد)
+POST /defense-requests/{id}/select-slot  { slotId } -> 200 { ok, status: "pending_final_expert", finalStart, finalEnd } | 400 اسلات نامعتبر | 409 وضعیت نامناسب
+GET  /defense-requests/defenses -> دفاع‌های تأییدشده: [ { id, title, thesisCode, status, studentName, studentCode, finalStart, finalEnd, location,
+                                    team: [ { id, name, roles } ], minutes: { version, fileUrl, uploadedAt } | null } ]
+دسترسی به درخواست دیگران: 403 «این درخواست متعلق به شما نیست.»
+
+صفحه‌ها: داشبورد، پروفایل، ثبت دفاع جدید، درخواست‌های من (جدول + جزئیات با تیم و تاریخچه و commonSlots)، دفاع‌های من، اعلان‌ها.
+وقتی pending_student_approval است، اسلات‌ها را به وقت ایران نشان بدهید و دکمه‌ی انتخاب بگذارید.
+================================================================
+۵) استاد (systemRole = professor)
+================================================================
+GET  /professor/collaboration-requests -> [ { requestId, title, thesisCode, abstract, studentName, roles, defenseStartDate, defenseEndDate, memberStatus: "pending_response" } ]
+POST /professor/collaboration-requests/{requestId}/accept -> { ok, memberStatus: "pending_time" } | 403 (استاد تأییدنشده) | 409
+POST /professor/collaboration-requests/{requestId}/reject { reason (حداقل ۵ کاراکتر) } -> { ok, memberStatus: "rejected", requestStatus: "needs_revision" }
+GET  /professor/theses -> پایان‌نامه‌هایی که همکاری‌شان را پذیرفته:
+     [ { requestId, title, studentName, studentCode, fieldName, degreeLevel, abstract, roles, defenseStartDate, defenseEndDate,
+         memberStatus (pending_time | time_recorded), requestStatus (کد وضعیت درخواست)، freeTimes: [ { start, end } ] } ]
+     requestStatus را برای نمایش مرحله نشان بدهید (مثلاً pending_final_expert = «منتظر تأیید نهایی کارشناس»). درخواست‌های لغو/ردشده/پیش‌نویس در این فهرست نمی‌آیند.
+POST /professor/theses/{requestId}/free-times { slots: [ { start, end } ] }  (ISO UTC با Z)
+     کل لیست جایگزین ثبت قبلی می‌شود. قوانین: حداقل یک بازه، start < end، بدون هم‌پوشانی، همه داخل بازه‌ی پیشنهادی دانشجو (به وقت ایران)، فقط وقتی status درخواست pending_professors است (وگرنه 409).
+     200 -> { ok, memberStatus: "time_recorded" | "pending_time", commonSlotsCount, requestStatus }
+     requestStatus: pending_student_approval (اسلات ساخته شد) | needs_revision (اشتراکی یافت نشد) | null (هنوز بقیه ثبت نکرده‌اند)
+POST /professor/theses/{requestId}/incompatible { reason (≥۵ کاراکتر) } -> { ok, memberStatus: "incompatible", requestStatus: "needs_revision" }   (برای دکمه‌ی «در این بازه آزاد نیستم»؛ رد همکاری نیست)
+GET  /professor/calendar -> [ { id, title, studentName, roles, finalStart, finalEnd, location } ]  (فقط دفاع‌های approved)
+
+صفحه‌ها: داشبورد، پروفایل، درخواست‌های همکاری (دو دکمه‌ی می‌پذیرم/نمی‌پذیرم با دلیل اجباری)، پایان‌نامه‌های مرتبط (فرم ثبت چند بازه‌ی زمانی + دکمه‌ی «در این بازه آزاد نیستم»)، تقویم، اعلان‌ها.
+داور خارجی بعد از ثبت‌نام با لینک دعوت دقیقاً همین پنل استاد را دارد.
+================================================================
+۶) کارشناس (systemRole = expert؛ همه‌ی کارشناس‌ها یک صف مشترک را می‌بینند)
+================================================================
+تأیید هویت اساتید:
+GET  /expert/professors?status=pending|verified -> [ { id, firstName, lastName, nationalCode, email, phone, academicRank (کد), academicRankLabel, department, universityName, registeredAt } ]
+POST /expert/professors/{id}/verify -> 200 (قالب بالا) | 400 «قبلاً تأیید شده» | 404
+دانشگاه‌ها:
+POST /expert/universities { name } -> 201 { id, name } | 409 «این دانشگاه قبلاً در فهرست وجود دارد.» (فاصله، نیم‌فاصله، ي/ك عربی و حروف بزرگ و کوچک نادیده گرفته می‌شود) | 400 با errors.name (۳ تا ۱۰۰ کاراکتر)
+  فهرست را از GET /lookups/universities بخوانید.
+درخواست‌های دفاع:
+GET  /expert/requests?tab=new|reviewed&search=&page=1&pageSize=20 (pageSize حداکثر ۵۰)
+     -> { items: [ { id (عدد), title, thesisCode, studentName, studentCode, status, isResubmitted, submittedAt, rangeStart, rangeEnd, membersCount } ], total, page, pageSize }
+     tab=new یعنی pending_expert؛ reviewed بقیه‌ی وضعیت‌ها (بدون پیش‌نویس). جستجو روی عنوان، نام دانشجو، کد دانشجویی و کد پایان‌نامه.
+GET  /expert/requests/{id} ->
+     { id, status, isResubmitted, submittedAt, title, abstract, thesisCode, keywords,
+       student: { fullName, studentCode, email, phone, universityName, fieldName, degreeLevel, orientationName, entryYear },
+       rangeStart, rangeEnd, previousRange (فعلاً همیشه null),
+       members: [ { memberId, professorId, name, roles, isExternal, isVerified, status, isNew,
+                    و برای داور خارجی: email, universityId, universityName, universityResolved } ],
+       history: [ { at, action, by, note } ], reviewNote }
+     action های تاریخچه: submitted, resubmitted, returned_for_revision, expert_approved, expert_rejected, cancelled, slot_returned, member_event (رویداد عضو، مثل پذیرش همکاری)؛ مقدار ناشناخته را خام نشان بدهید.
+     کدملی و اطلاعات حساس در پاسخ نیست.
+POST /expert/requests/{id}/approve -> 200 { status: "pending_professors" } | 409 «این درخواست قبلاً بررسی شده است.» | 409 «دانشگاه داور خارجی باید ابتدا به فهرست اضافه یا انتخاب شود.»
+POST /expert/requests/{id}/reject { reason (۵ تا ۵۰۰) } -> 200 { status: "rejected_by_expert" } | 400 errors.reason | 409
+POST /expert/requests/{id}/members/{memberId}/university  { universityId } یا { newName } (فقط یکی) -> 200 { id, name }
+     برای داور خارجی که universityResolved = false است؛ قبل از دکمه‌ی «تأیید» باید حل شود. همان درخواست تکراری همان نتیجه را می‌دهد.
+دعوت‌های داور خارجی:
+GET  /expert/invitations?status=all|sent|accepted|expired|revoked&search= -> [ { id (memberId), inviteeName, inviteeEmail, universityName, thesisTitle, sentAt, expiresAt, status } ]
+POST /expert/invitations/{id}/resend -> { ok, status: "sent", sentAt, expiresAt }  (لینک قبلی باطل می‌شود)
+POST /expert/invitations/{id}/revoke -> 200
+  لینک دعوت: {FRONTEND_URL}/register/invited/{token}
+تأیید نهایی دفاع و صورت‌جلسه:
+GET  /expert/defenses?tab=pending_final|approved -> [ { id, title, thesisCode, status, studentName, studentCode, finalStart, finalEnd, location, team: [ { id, name, roles } ], minutes: { version, fileUrl, uploadedAt } | null } ]
+POST /expert/defenses/{id}/finalize { location (۲ تا ۲۰۰ کاراکتر) } -> { ok, status: "approved", location, finalStart, finalEnd } | 409
+POST /expert/defenses/{id}/return-slot { reason (۵ تا ۵۰۰) } -> { ok, status: "pending_student_approval" | "needs_revision", remainingSlots }
+POST /expert/defenses/{id}/cancel { reason (۵ تا ۵۰۰) } -> { ok, status: "rejected_by_expert" }   (دکمه‌ی «لغو فرایند»)
+POST /expert/defenses/{id}/minutes   multipart/form-data با فیلد file: فقط PDF و حداکثر ۱۰ مگابایت -> 201 { version, fileUrl, uploadedAt } | 400 (غیر PDF/بزرگ) | 409 (فقط برای دفاع approved)
+     هر آپلود یک نسخه‌ی جدید می‌سازد؛ آخرین نسخه در minutes می‌آید.
+صفحه‌ها: داشبورد، درخواست‌ها (دو تب جدید/بررسی‌شده، جستجو، صفحه‌بندی، کشوی جزئیات با تیم و تاریخچه و بازه، دکمه‌های تأیید و رد با دلیل)، احراز هویت اساتید، دانشگاه‌ها (افزودن)، دعوت‌ها، دفاع‌ها (تب تأیید نهایی با مکان/بازگرداندن زمان/لغو، تب تأییدشده با آپلود و دانلود صورت‌جلسه)، اعلان‌ها.
+
+================================================================
+۷) دانلود صورت‌جلسه
+================================================================
+GET /files/minutes/{minutesId}  با هدر Authorization (دانشجوی صاحب درخواست، اساتید تیم و کارشناس) -> فایل PDF | 401 | 403
+fileUrl نسبی است؛ با آدرس پایه ترکیب کنید. چون هدر لازم است نمی‌شود از <a href> ساده استفاده کرد: با fetch + هدر دانلود کنید و از blob و URL.createObjectURL برای باز کردن/ذخیره استفاده کنید.
+
+================================================================
+۸) لینک‌های عمومی (بدون ورود)
+================================================================
+GET  /invitations/{token} -> { inviteeName, email, universityName, thesisTitle } | 404 نامعتبر | 410 منقضی/استفاده‌شده/باطل
+POST /invitations/{token}/register  { firstName, lastName, nationalCode? (اختیاری)، academicRank, orientationId, phone, username, password }
+     -> موفق (حساب استاد خارجی تأییدشده ساخته می‌شود؛ ایمیل از دعوت و دانشگاه از کارشناس گرفته می‌شود). بعد به صفحه‌ی ورود بروید.
+     400 با errors | 409 (نام کاربری/ایمیل/کدملی تکراری) | 410 لینک یک‌بارمصرف قبلاً استفاده شده
+صفحه‌ی /register/invited/:token: ابتدا GET بزنید؛ اگر 404/410 بود پیام مناسب بدهید. فرم ثبت‌نام: ایمیل و دانشگاه فقط‌خواندنی (از پاسخ GET)، بدون فیلد ایمیل دانشگاهی.
+صفحه‌ی /reset-password?token=...
+
+================================================================
+۹) اعلان‌ها (همه‌ی نقش‌ها)
+================================================================
+GET  /notifications?unreadOnly=true|false -> [ { id, title, message, requestId, isRead, createdAt } ]
+GET  /notifications/unread-count -> { count }   (برای نشان زنگ؛ هر ۳۰ تا ۶۰ ثانیه polling کافی است)
+POST /notifications/{id}/read     -> 200
+POST /notifications/read-all      -> 200
+با کلیک روی اعلانی که requestId دارد کاربر را به جزئیات همان درخواست در پنل خودش ببرید.
+
+================================================================
+۱۰) مدیر (systemRole = admin)
+================================================================
+GET  /admin/users?role=student|professor|expert|admin&active=true|false&search=&page=1&pageSize=20 (حداکثر ۱۰۰)
+     -> { items: [ { id, fullName, username, email, systemRole, isActive, createdAt } ], total }
+POST /admin/users/{id}/status { isActive: true|false } (فیلد الزامی است)
+     -> 200 { ok, username, isActive, message } | 400 (مدیر نمی‌تواند خودش را غیرفعال کند) | 404
+     غیرفعال‌سازی فوراً همه‌ی نشست‌های آن کاربر را باطل می‌کند (درخواست بعدی‌اش 401 می‌گیرد)؛ ورود او 403 می‌دهد.
+GET  /admin/monitoring -> { stats: { studentsCount, professorsCount, pendingVerificationsCount, activeRequestsCount, scheduledDefensesCount, pendingInvitationsCount },
+                           recentLogs: [ { id, at, action, actorName, details } ] }
+صفحه‌ها: مدیریت کاربران (جدول، فیلتر، جستجو، سوییچ فعال/غیرفعال با تأیید)، پایش سیستم (کارت آمار + جدول لاگ‌ها).
+حساب مدیر ثبت‌نام ندارد؛ باید توسط صاحب بک‌اند ساخته شود.
+================================================================
+۱۱) رفتارهای UI که حتماً پیاده شود
+================================================================
+- ProtectedRoute بر اساس systemRole؛ هر نقش فقط منوی خودش را ببیند. 401 هر درخواستی -> خروج و رفتن به ورود. 403 -> پیام «دسترسی ندارید».
+- بعد از هر عمل تغییر وضعیت، فهرست/جزئیات را دوباره بخوانید (status را خودتان حدس نزنید) و دکمه‌ها را فقط با status فعلی فعال کنید.
+- دکمه‌ها بعد از کلیک تا پایان درخواست غیرفعال باشند (جلوگیری از دوبار ارسال)؛ 409 را به‌صورت پیام نمایش دهید و داده را رفرش کنید.
+- فرم‌ها خطای errors را زیر فیلد و message را در Toast نشان دهند. ورودی‌ها قبل از ارسال trim شوند.
+- ساعت‌ها به وقت ایران نمایش داده شوند؛ انتخاب بازه‌ی زمان آزاد به وقت ایران و تبدیل به UTC با Z هنگام ارسال.
+- برای هر وضعیت یک Badge فارسی (برچسب‌های بخش ۱) با رنگ مناسب بسازید و برای مقدار ناشناخته fallback داشته باشید.
+- تاریخچه‌ی درخواست را به‌صورت timeline نشان دهید؛ دلیل‌ها (note/comment/reviewerComment/rejectReason) را نمایش دهید.
+- مدیریت حالت‌های loading / خالی / خطا برای همه‌ی فهرست‌ها و کشوها.
+
+================================================================
+۱۲) حساب‌های تست (بک‌اند توسعه)
+================================================================
+کارشناس:  demo_expert / Demo1234
+استاد:    demo_prof / Demo1234  و  prof_moradi / Demo1234 (هر دو تأییدشده)
+دانشجو:   از صفحه‌ی ثبت‌نام بسازید (ایمیل باید مثل name@qom.ac.ir باشد). مقادیر نمونه: دانشگاه قم id=4، رشته‌ی مهندسی کامپیوتر id=8، گرایش‌های نرم‌افزار id=1، هوش مصنوعی id=9، کدملی معتبر نمونه 9876543210
+مدیر:     در صورت ساخته‌شدن توسط صاحب بک‌اند (demo_admin)
+اگر خطای شبکه/CORS دیدید: ابتدا مطمئن شوید بک‌اند و (در صورت استفاده) تونل روشن‌اند و آدرس پایه بدون "/" آخر است؛ بعد Status و Response همان درخواست را در تب Network بفرستید.

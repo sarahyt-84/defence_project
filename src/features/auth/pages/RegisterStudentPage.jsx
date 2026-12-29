@@ -178,8 +178,7 @@ export function RegisterStudentPage() {
               <Field label="مقطع" error={errors.degreeLevel} required isSubmitted={isSubmitted}>
                 <Select name="degreeLevel" value={form.degreeLevel} onChange={handleChange} options={DEGREE_OPTIONS} />
               </Field>
-              {/* گرایش برای دانشجو اختیاری است */}
-              <Field label="گرایش تحصیلی" error={errors.orientationId} isSubmitted={isSubmitted}>
+              <Field label="گرایش تحصیلی" error={errors.orientationId} required isSubmitted={isSubmitted}>
                 <Select
                   name="orientationId"
                   value={form.orientationId}
@@ -254,7 +253,7 @@ export function RegisterStudentPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-lg bg-slate-400 px-12 py-2.5 text-sm font-bold text-white transition hover:bg-slate-500 disabled:opacity-70"
+              className="rounded-xl bg-brand-600 px-12 py-2.5 text-sm font-bold text-white shadow-sm shadow-brand-900/15 transition hover:bg-brand-700 disabled:opacity-70"
             >
               {isSubmitting ? "در حال ثبت..." : "ثبت نام"}
             </button>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Check, CheckCheck, ShieldAlert } from "lucide-react";
 import { ConfirmDialog } from "../../../components/ui/ConfirmDialog.jsx";
 import { EmptyState } from "../../../components/ui/EmptyState.jsx";
@@ -89,6 +90,10 @@ export function ProfessorNotificationsPage() {
       setReloadKey((k) => k + 1);
     } catch (err) {
       toastError(err.message);
+      if (err.status === 409) {
+        setAcceptTarget(null);
+        setReloadKey((k) => k + 1);
+      }
     } finally {
       setBusy(false);
     }
@@ -108,6 +113,10 @@ export function ProfessorNotificationsPage() {
       setReloadKey((k) => k + 1);
     } catch (err) {
       toastError(err.message);
+      if (err.status === 409) {
+        setRejectTarget(null);
+        setReloadKey((k) => k + 1);
+      }
     } finally {
       setBusy(false);
     }
@@ -117,7 +126,7 @@ export function ProfessorNotificationsPage() {
     try {
       await notifications.markRead(id);
       setNotifItems((list) =>
-        list.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+        list.map((n) => (String(n.id) === String(id) ? { ...n, isRead: true } : n))
       );
       notifyUnreadChanged();
     } catch (err) {
@@ -278,9 +287,19 @@ export function ProfessorNotificationsPage() {
                         {n.title || "اعلان سامانه"}
                       </p>
                       <p className="text-sm text-slate-600">{n.message || "—"}</p>
-                      <p className="text-xs text-slate-400">
-                        {formatDateTimeFa(n.createdAt)}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-3 pt-1">
+                        <span className="text-xs text-slate-400">
+                          {formatDateTimeFa(n.createdAt)}
+                        </span>
+                        {n.requestId && (
+                          <Link
+                            to="/professor/theses"
+                            className="text-xs font-medium text-brand-600 hover:underline"
+                          >
+                            مشاهده پایان‌نامه‌های مرتبط
+                          </Link>
+                        )}
+                      </div>
                     </div>
                     {!n.isRead && (
                       <button

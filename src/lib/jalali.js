@@ -2,15 +2,46 @@ import { format, parse, isValid } from "date-fns-jalali";
 import { normalizeDigits, toPersianDigits } from "./digits";
 import { toDateOnly, dateOnlyToDate } from "./dates";
 
+const IRAN_OFFSET_MINUTES = 210; // UTC+03:30 (ایران ساعت تابستانی ندارد)
+const pad = (n) => String(n).padStart(2, "0");
+
 function toValidDate(value) {
   if (!value) return null;
   const d = value instanceof Date ? value : new Date(value);
   return isValid(d) ? d : null;
 }
 
-/** ISO یا Date ← نمایش شمسی (ارقام انگلیسی؛ مناسب مقدار ورودی فرم‌ها) */
-export function toJalali(value, pattern = "yyyy/MM/dd") {
+/** تبدیل Date به یک Date معادل که فیلدهای محلی آن دقیقاً برابر ساعت ایران (UTC+03:30) است */
+export function toIranDisplayDate(value) {
   const d = toValidDate(value);
+  if (!d) return null;
+  const shiftMs = (IRAN_OFFSET_MINUTES + d.getTimezoneOffset()) * 60000;
+  return new Date(d.getTime() + shiftMs);
+}
+
+/** استخراج yyyy-MM-dd بر اساس تاریخ ایران (UTC+03:30) */
+export function toIranDateOnly(value) {
+  const d = toValidDate(value);
+  if (!d) return null;
+  const iran = new Date(d.getTime() + IRAN_OFFSET_MINUTES * 60000);
+  return `${iran.getUTCFullYear()}-${pad(iran.getUTCMonth() + 1)}-${pad(iran.getUTCDate())}`;
+}
+
+/** تبدیل تاریخ میلادی (yyyy-MM-dd) و ساعت وقت ایران (HH:mm) به ISO UTC با پسوند Z */
+export function iranDateTimeToUtcIso(dateOnlyStr, timeStr) {
+  const datePart = normalizeDigits(dateOnlyStr || "").trim();
+  const timePart = normalizeDigits(timeStr || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart) || !/^\d{2}:\d{2}(:\d{2})?$/.test(timePart)) {
+    return null;
+  }
+  const hhmmss = timePart.length === 5 ? `${timePart}:00` : timePart;
+  const d = new Date(`${datePart}T${hhmmss}+03:30`);
+  return isValid(d) ? d.toISOString() : null;
+}
+
+/** ISO یا Date ← نمایش شمسی به وقت ایران (ارقام انگلیسی؛ مناسب مقدار ورودی فرم‌ها) */
+export function toJalali(value, pattern = "yyyy/MM/dd") {
+  const d = toIranDisplayDate(value);
   return d ? format(d, pattern) : "";
 }
 
@@ -60,17 +91,15 @@ export function jalaliToIso(str) {
   return d.toISOString();
 }
 
-/** تاریخ شمسی + ساعت ("HH:mm") ← ISO؛ برای زمان‌های آزاد استاد */
+/** تاریخ شمسی + ساعت ("HH:mm") به وقت ایران ← ISO UTC با Z؛ برای زمان‌های آزاد استاد */
 export function jalaliDateTimeToIso(dateStr, timeStr) {
-  const d = parseJalali(
-    `${normalizeDigits(dateStr).trim()} ${normalizeDigits(timeStr).trim()}`,
-    "yyyy/MM/dd HH:mm"
-  );
-  return d ? d.toISOString() : null;
+  const dateOnly = jalaliToDateOnly(dateStr);
+  if (!dateOnly) return null;
+  return iranDateTimeToUtcIso(dateOnly, timeStr);
 }
 
-/** سال شمسی جاری (جایگزین عدد ثابت ۱۴۰۴ در کد قدیمی) */
-export const currentJalaliYear = () => Number(format(new Date(), "yyyy"));
+/** سال شمسی جاری به وقت ایران */
+export const currentJalaliYear = () => Number(toJalali(new Date(), "yyyy"));
 
 /** فهرست سال‌های ورود از جدید به قدیم */
 export function entryYearOptions(count = 12) {

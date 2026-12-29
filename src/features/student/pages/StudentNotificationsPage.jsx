@@ -170,6 +170,10 @@ export function StudentNotificationsPage() {
       setReloadKey((k) => k + 1);
     } catch (err) {
       toastError(err.message);
+      if (err.status === 409) {
+        setConfirmTarget(null);
+        setReloadKey((k) => k + 1);
+      }
     } finally {
       setBusy(false);
     }
@@ -179,7 +183,7 @@ export function StudentNotificationsPage() {
     try {
       await notifications.markRead(id);
       setNotifItems((list) =>
-        list.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+        list.map((n) => (String(n.id) === String(id) ? { ...n, isRead: true } : n))
       );
       notifyUnreadChanged();
     } catch (err) {

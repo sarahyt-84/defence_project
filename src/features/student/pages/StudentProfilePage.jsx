@@ -14,18 +14,17 @@ const loadLookups = async (p) => ({
 const toForm = (p) => ({
   firstName: p.firstName ?? "",
   lastName: p.lastName ?? "",
-  phone: p.phone ?? "",
-  email: p.email ?? "",
   orientationId: p.orientationId == null ? "" : String(p.orientationId),
 });
 
-// فقط فیلدهای قابل‌ویرایش ارسال می‌شود (کدملی، کد دانشجویی، رشته و ... فقط توسط کارشناس تغییر می‌کند)
-const buildPayload = (d) => ({
+// فقط فیلدهای قابل‌ویرایش ارسال می‌شود (ایمیل، نام کاربری، کدملی و کد دانشجویی قابل ویرایش نیستند)
+const buildPayload = (d, p) => ({
   firstName: d.firstName,
   lastName: d.lastName,
-  phone: d.phone,
-  email: d.email,
+  universityId: p.universityId,
+  fieldId: p.fieldId,
   orientationId: d.orientationId,
+  entryYear: p.entryYear,
 });
 
 function renderView(p) {
@@ -70,26 +69,13 @@ function renderForm({ form, errors, isSubmitted, handleChange, lookups }) {
           <Field label="نام خانوادگی" error={errors.lastName} required isSubmitted={isSubmitted}>
             <TextInput name="lastName" value={form.lastName} onChange={handleChange} />
           </Field>
-          <Field label="شماره تلفن" error={errors.phone} required isSubmitted={isSubmitted}>
-            <TextInput name="phone" value={form.phone} onChange={handleChange} dir="ltr" placeholder="09123456789" />
-          </Field>
-          <Field
-            label="ایمیل دانشگاهی"
-            error={errors.email}
-            required
-            hint="name@university.ac.ir"
-            isSubmitted={isSubmitted}
-          >
-            <TextInput name="email" value={form.email} onChange={handleChange} dir="ltr" />
-          </Field>
         </div>
       </div>
       <hr className="border-slate-200" />
       <div>
         <h3 className="mb-4 text-sm font-bold text-slate-700">اطلاعات تحصیلی:</h3>
         <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-          {/* گرایش برای دانشجو اختیاری است */}
-          <Field label="گرایش تحصیلی" error={errors.orientationId} isSubmitted={isSubmitted}>
+          <Field label="گرایش تحصیلی" error={errors.orientationId} required isSubmitted={isSubmitted}>
             <Select
               name="orientationId"
               value={form.orientationId}
@@ -99,7 +85,7 @@ function renderForm({ form, errors, isSubmitted, handleChange, lookups }) {
           </Field>
         </div>
         <p className="mt-2 text-xs text-slate-400">
-          کدملی، کد دانشجویی، نام کاربری، دانشگاه، رشته، مقطع و سال ورود قابل ویرایش نیستند؛
+          ایمیل، شماره تلفن، کدملی، کد دانشجویی، نام کاربری، دانشگاه، رشته، مقطع و سال ورود قابل ویرایش نیستند؛
           برای تغییر آن‌ها با کارشناس آموزش تماس بگیرید.
         </p>
       </div>

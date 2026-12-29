@@ -22,8 +22,6 @@ const loadLookups = async () => ({ orientations: await reference.orientations() 
 const toForm = (p) => ({
   firstName: p.firstName ?? "",
   lastName: p.lastName ?? "",
-  phone: p.phone ?? "",
-  email: p.email ?? "",
   academicRank: p.academicRank ?? "",
   department: p.department ?? "",
   orientationId: p.orientationId == null ? "" : String(p.orientationId),
@@ -31,12 +29,12 @@ const toForm = (p) => ({
 
 const validate = (data, p) => validateProfessorProfile(data, { isExternal: p.isExternal });
 
-// فقط فیلدهای قابل‌ویرایش؛ داور خارجی گروه آموزشی ندارد
+// فقط فیلدهای قابل‌ویرایش؛ ایمیل، نام کاربری، کدملی و تلفن قابل ویرایش نیستند
 const buildPayload = (d, p) => ({
+  fullName: `${d.firstName} ${d.lastName}`.trim(),
   firstName: d.firstName,
   lastName: d.lastName,
-  phone: d.phone,
-  email: d.email,
+  universityId: p.universityId,
   academicRank: d.academicRank,
   orientationId: d.orientationId,
   ...(p.isExternal ? {} : { department: d.department }),
@@ -104,18 +102,6 @@ function renderForm({ form, errors, isSubmitted, handleChange, lookups, profile 
           <Field label="نام خانوادگی" error={errors.lastName} required isSubmitted={isSubmitted}>
             <TextInput name="lastName" value={form.lastName} onChange={handleChange} />
           </Field>
-          <Field label="شماره تلفن" error={errors.phone} required isSubmitted={isSubmitted}>
-            <TextInput name="phone" value={form.phone} onChange={handleChange} dir="ltr" placeholder="09123456789" />
-          </Field>
-          <Field
-            label={profile.isExternal ? "ایمیل" : "ایمیل دانشگاهی"}
-            error={errors.email}
-            required
-            hint={profile.isExternal ? undefined : "name@university.ac.ir"}
-            isSubmitted={isSubmitted}
-          >
-            <TextInput name="email" value={form.email} onChange={handleChange} dir="ltr" />
-          </Field>
         </div>
       </div>
       <hr className="border-slate-200" />
@@ -141,7 +127,7 @@ function renderForm({ form, errors, isSubmitted, handleChange, lookups, profile 
           </Field>
         </div>
         <p className="mt-2 text-xs text-slate-400">
-          کدملی، نام کاربری و دانشگاه قابل ویرایش نیستند؛ برای تغییر آن‌ها با کارشناس آموزش
+          ایمیل، شماره تلفن، کدملی، نام کاربری و دانشگاه قابل ویرایش نیستند؛ برای تغییر آن‌ها با کارشناس آموزش
           تماس بگیرید.
         </p>
       </div>

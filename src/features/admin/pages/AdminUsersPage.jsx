@@ -85,6 +85,10 @@ export function AdminUsersPage() {
       setReloadKey((k) => k + 1);
     } catch (err) {
       toastError(err.message);
+      if (err.status === 409) {
+        setToggleTarget(null);
+        setReloadKey((k) => k + 1);
+      }
     } finally {
       setBusy(false);
     }

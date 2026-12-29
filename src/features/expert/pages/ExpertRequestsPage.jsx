@@ -23,8 +23,8 @@ const formatDateOnly = (v) => {
 };
 
 const rangeText = (r) => {
-  const ss = formatDateOnly(r.defenseStartDate);
-  const ee = formatDateOnly(r.defenseEndDate);
+  const ss = formatDateOnly(r.rangeStart ?? r.defenseStartDate);
+  const ee = formatDateOnly(r.rangeEnd ?? r.defenseEndDate);
   return ss && ee ? `${ss} تا ${ee}` : ss || ee || "—";
 };
 
@@ -123,11 +123,16 @@ export function ExpertRequestsPage() {
     { key: "thesisCode", header: "کد پایان‌نامه", render: (r) => r.thesisCode || "—" },
     { key: "range", header: "بازه پیشنهادی", render: rangeText },
     {
-      key: "createdAt",
+      key: "submittedAt",
       header: "تاریخ ارسال",
-      render: (r) => formatDateOnly(r.createdAt) || "—",
+      render: (r) => formatDateOnly(r.submittedAt ?? r.createdAt) || "—",
     },
-    { key: "teamCount", header: "تعداد اعضا", render: (r) => toPersianDigits(r.teamCount ?? r.team?.length ?? 0) },
+    {
+      key: "membersCount",
+      header: "تعداد اعضا",
+      render: (r) =>
+        toPersianDigits(r.membersCount ?? r.teamCount ?? r.team?.length ?? 0),
+    },
   ];
 
   if (tab === "new") {

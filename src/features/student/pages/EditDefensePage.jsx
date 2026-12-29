@@ -217,8 +217,24 @@ export function EditDefensePage() {
 
   const validate = () => {
     const er = {};
-    if (!form.thesisCode.trim()) er.thesisCode = "کد پایان‌نامه الزامی است.";
-    if (!form.title.trim()) er.title = "عنوان پایان‌نامه الزامی است.";
+    const thesisCode = form.thesisCode.trim();
+    if (thesisCode.length > 20) er.thesisCode = "کد پایان‌نامه حداکثر ۲۰ کاراکتر است.";
+    const title = form.title.trim();
+    if (title.length < 3 || title.length > 255) {
+      er.title = "عنوان پایان‌نامه باید بین ۳ تا ۲۵۵ کاراکتر باشد.";
+    }
+    if (form.abstract.trim().length > 500) {
+      er.abstract = "چکیده حداکثر ۵۰۰ کاراکتر است.";
+    }
+    const kwList = form.keywords
+      .split(",")
+      .map((k) => k.trim())
+      .filter(Boolean);
+    if (kwList.length > 10) {
+      er.keywords = "حداکثر ۱۰ کلمه کلیدی مجاز است.";
+    } else if (kwList.some((k) => k.length > 60)) {
+      er.keywords = "هر کلمه کلیدی حداکثر ۶۰ کاراکتر باشد.";
+    }
     if (!form.fieldId) er.fieldId = "انتخاب رشته الزامی است.";
     if (!form.defenseStartDate) er.defenseStartDate = "تاریخ شروع الزامی است.";
     if (!form.defenseEndDate) er.defenseEndDate = "تاریخ پایان الزامی است.";
@@ -230,8 +246,14 @@ export function EditDefensePage() {
       er.defenseEndDate = "تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.";
     }
 
-    const supervisors = team.filter(
-      (m) => m.role === TEAM_ROLES.SUPERVISOR && m.professorId
+    const activeInternal = team.filter((m) => m.professorId);
+    const totalMembers = activeInternal.length + (hasExternalInput ? 1 : 0);
+    if (totalMembers > 8) {
+      er.team = "حداکثر ۸ عضو در تیم علمی مجاز است.";
+    }
+
+    const supervisors = activeInternal.filter(
+      (m) => m.role === TEAM_ROLES.SUPERVISOR
     );
     if (supervisors.length === 0) {
       er.supervisorId = "انتخاب یک استاد راهنما الزامی است.";
@@ -239,9 +261,7 @@ export function EditDefensePage() {
       er.supervisorId = "فقط یک استاد راهنما می‌تواند ثبت شود.";
     }
 
-    const ids = team
-      .map((m) => `${m.role}:${m.professorId}`)
-      .filter((x) => !x.endsWith(":"));
+    const ids = activeInternal.map((m) => `${m.role}:${m.professorId}`);
     if (new Set(ids).size !== ids.length) {
       er.team = "نقش و استاد تکراری در تیم علمی مجاز نیست.";
     }
@@ -283,8 +303,9 @@ export function EditDefensePage() {
       teamPayload.push(extItem);
     }
 
+    const thesisCode = form.thesisCode.trim();
     return {
-      thesisCode: form.thesisCode.trim(),
+      ...(thesisCode ? { thesisCode } : {}),
       title: form.title.trim(),
       abstract: form.abstract.trim() || null,
       keywords: form.keywords
@@ -295,6 +316,7 @@ export function EditDefensePage() {
       orientationId: form.orientationId ? toId(form.orientationId) : null,
       defenseStartDate: extractDateOnly(form.defenseStartDate) || null,
       defenseEndDate: extractDateOnly(form.defenseEndDate) || null,
+      status: "submitted",
       team: teamPayload,
     };
   };
@@ -308,7 +330,6 @@ export function EditDefensePage() {
     try {
       const payload = buildPayload();
       await defenseRequests.update(id, payload);
-      await defenseRequests.submit(id);
       success("درخواست اصلاح و ارسال مجدد شد.");
       navigate(`/student/requests/${id}`);
     } catch (err) {
@@ -334,11 +355,12 @@ export function EditDefensePage() {
       <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
         <h2 className="border-r-2 border-brand-600 pr-2.5 text-base font-bold text-slate-800">مشخصات پایان‌نامه</h2>
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">کد پایان‌نامه</label>
+          <label className="mb-1.5 block text-sm font-medium text-slate-700">کد پایان‌نامه (اختیاری)</label>
           <input
             name="thesisCode"
             value={form.thesisCode}
             onChange={handleChange}
+            maxLength={20}
             className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/15"
           />
           {errors.thesisCode && <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.thesisCode}</p>}
@@ -362,8 +384,10 @@ export function EditDefensePage() {
             value={form.abstract}
             onChange={handleChange}
             rows={4}
+            maxLength={500}
             className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/15"
           />
+          {errors.abstract && <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.abstract}</p>}
         </div>
 
         <div>
@@ -374,6 +398,7 @@ export function EditDefensePage() {
             onChange={handleChange}
             className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/15"
           />
+          {errors.keywords && <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.keywords}</p>}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -406,6 +431,7 @@ export function EditDefensePage() {
                 <option key={o.id} value={o.id}>{o.name}</option>
               ))}
             </select>
+            {errors.orientationId && <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.orientationId}</p>}
           </div>
         </div>
 

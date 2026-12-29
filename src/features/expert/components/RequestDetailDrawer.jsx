@@ -14,6 +14,12 @@ import { useToast } from "../../../components/layout/ToastProvider.jsx";
 const ACTION_LABELS = {
   submitted: "ارسال درخواست",
   resubmitted: "ارسال مجدد",
+  returned_for_revision: "بازگشت برای اصلاح",
+  expert_approved: "تأیید کارشناس",
+  expert_rejected: "رد کارشناس",
+  cancelled: "لغو درخواست",
+  slot_returned: "بازگرداندن زمان",
+  member_event: "رویداد عضو تیم",
   approved: "تأیید کارشناس",
   rejected: "رد کارشناس",
   professor_accepted: "پذیرش استاد",
@@ -136,11 +142,15 @@ export function RequestDetailDrawer({ requestId, open, onClose, onChanged, tab }
     }
   };
 
-  const unresolvedExternal =
-    Array.isArray(data?.team) &&
-    data.team.some(
-      (m) => (m.kind === "external" || m.isExternal) && m.universityResolved === false
-    );
+  const members = Array.isArray(data?.members)
+    ? data.members
+    : Array.isArray(data?.team)
+    ? data.team
+    : [];
+
+  const unresolvedExternal = members.some(
+    (m) => (m.kind === "external" || m.isExternal) && m.universityResolved === false
+  );
 
   const statusValue =
     typeof data?.status === "string"
@@ -251,7 +261,8 @@ export function RequestDetailDrawer({ requestId, open, onClose, onChanged, tab }
                   </p>
                 )}
                 <p className="text-sm">
-                  {safeDateOnly(data.defenseStartDate)} تا {safeDateOnly(data.defenseEndDate)}
+                  {safeDateOnly(data.rangeStart ?? data.defenseStartDate)} تا{" "}
+                  {safeDateOnly(data.rangeEnd ?? data.defenseEndDate)}
                 </p>
                 {data.previousRange && (
                   <p className="mt-2 text-xs text-orange-600">
@@ -263,7 +274,7 @@ export function RequestDetailDrawer({ requestId, open, onClose, onChanged, tab }
               <section className="rounded-xl border border-slate-200 p-4">
                 <h3 className="mb-2 text-sm font-bold text-slate-700">تیم علمی</h3>
                 <TeamList
-                  team={data.team || []}
+                  team={members}
                   canFixUniversity={canReview}
                   onResolveUniversity={handleResolveUniversity}
                   universities={universities}
@@ -280,7 +291,7 @@ export function RequestDetailDrawer({ requestId, open, onClose, onChanged, tab }
                           {ACTION_LABELS[h.action] || safeText(h.action)}
                         </p>
                         <p className="text-slate-500">
-                          {safeDate(h.at)} — {safeText(h.actorName || h.actor)}
+                          {safeDate(h.at)} — {safeText(h.by || h.actorName || h.actor)}
                         </p>
                         {h.note && <p className="text-slate-600">{safeText(h.note)}</p>}
                       </li>
