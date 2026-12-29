@@ -1,6 +1,6 @@
 import { normalizeDigits, normalizePersianText } from "./digits";
-import { todayDateOnly, toDateOnly, isValidDateOnly } from "./dates";
-import { currentJalaliYear } from "./jalali";
+import { todayDateOnly, isValidDateOnly } from "./dates";
+import { currentJalaliYear, toIranDateOnly } from "./jalali";
 import {
   TEAM_ROLES,
   DEGREE_LEVELS,
@@ -147,9 +147,10 @@ export function validateStudentRegister(v) {
 
   if (!isStudentCode(v.studentCode)) errors.studentCode = MSG.studentCode;
 
-  // دانشگاه، رشته و مقطع باید از لیست انتخاب شوند (گرایش برای دانشجو اختیاری است)
+  // دانشگاه، رشته، گرایش و مقطع باید از لیست انتخاب شوند
   if (!v.universityId) errors.universityId = MSG.university;
   if (!v.fieldId) errors.fieldId = MSG.field;
+  if (!v.orientationId) errors.orientationId = MSG.orientation;
   if (!Object.values(DEGREE_LEVELS).includes(v.degreeLevel)) errors.degreeLevel = MSG.degreeLevel;
 
   // سال ورود: عدد صحیح ۴ رقمی، از ۱۲ سال پیش تا سال شمسی جاری
@@ -177,7 +178,8 @@ export function validateProfessorRegister(v, { invited = false } = {}) {
   if (!v.orientationId) errors.orientationId = MSG.orientation;
 
   if (!invited) {
-    if (!minLen(v.department, 2)) errors.department = MSG.department;
+    const dept = clean(v.department);
+    if (dept.length < 2 || dept.length > 60) errors.department = "گروه آموزشی باید ۲ تا ۶۰ کاراکتر باشد.";
     if (!v.universityId) errors.universityId = MSG.university;
   }
 
@@ -289,7 +291,7 @@ export function validateFreeTimes(slots, { rangeStart, rangeEnd }) {
       errors.slots = "ساعت شروع هر زمان باید قبل از پایان آن باشد.";
       return errors;
     }
-    if (toDateOnly(a) < rangeStart || toDateOnly(b) > rangeEnd) {
+    if (toIranDateOnly(a) < rangeStart || toIranDateOnly(b) > rangeEnd) {
       errors.slots = "همه‌ی زمان‌ها باید درون بازه‌ی پیشنهادی دانشجو باشند.";
       return errors;
     }
@@ -306,35 +308,38 @@ export function validateFreeTimes(slots, { rangeStart, rangeEnd }) {
 }
 
 // ───────────── ویرایش پروفایل ─────────────
-function emailError(email, requireUniversity) {
-  if (requireUniversity) return isUniversityEmail(email) ? undefined : MSG.universityEmail;
-  return isEmail(email) ? undefined : MSG.email;
-}
-
-/** ویرایش پروفایل دانشجو: نام، نام خانوادگی، موبایل، ایمیل (گرایش اختیاری است) */
+/** ویرایش پروفایل دانشجو: نام، نام خانوادگی، دانشگاه، رشته، گرایش (الزامی) و سال ورود */
 export function validateStudentProfile(v) {
   const errors = {};
   if (!isPersianName(v.firstName)) errors.firstName = MSG.name;
   if (!isPersianName(v.lastName)) errors.lastName = MSG.name;
-  if (!isPhone(v.phone)) errors.phone = MSG.phone;
-  const emailMsg = emailError(v.email, REQUIRE_UNIVERSITY_EMAIL);
-  if (emailMsg) errors.email = emailMsg;
+  if ("universityId" in v && !v.universityId) errors.universityId = MSG.university;
+  if ("fieldId" in v && !v.fieldId) errors.fieldId = MSG.field;
+  if (!v.orientationId) errors.orientationId = MSG.orientation;
+  if ("entryYear" in v) {
+    const year = digits(v.entryYear);
+    const now = currentJalaliYear();
+    if (!/^\d{4}$/.test(year) || Number(year) < now - 12 || Number(year) > now) {
+      errors.entryYear = MSG.entryYear;
+    }
+  }
   return errors;
 }
 
-/**
- * ویرایش پروفایل استاد. داور خارجی (isExternal): ایمیل دانشگاهی و گروه آموزشی الزامی نیست.
- */
+/** ویرایش پروفایل استاد: نام، نام خانوادگی، دانشگاه، گرایش، مرتبه علمی و گروه آموزشی */
 export function validateProfessorProfile(v, { isExternal = false } = {}) {
   const errors = {};
   if (!isPersianName(v.firstName)) errors.firstName = MSG.name;
   if (!isPersianName(v.lastName)) errors.lastName = MSG.name;
-  if (!isPhone(v.phone)) errors.phone = MSG.phone;
-  const emailMsg = emailError(v.email, REQUIRE_UNIVERSITY_EMAIL && !isExternal);
-  if (emailMsg) errors.email = emailMsg;
+  if ("universityId" in v && !v.universityId) errors.universityId = MSG.university;
   if (!Object.values(ACADEMIC_RANKS).includes(v.academicRank)) errors.academicRank = MSG.academicRank;
   if (!v.orientationId) errors.orientationId = MSG.orientation;
-  if (!isExternal && !minLen(v.department, 2)) errors.department = MSG.department;
+  if (!isExternal) {
+    const dept = clean(v.department);
+    if (dept.length < 2 || dept.length > 60) {
+      errors.department = "گروه آموزشی باید ۲ تا ۶۰ کاراکتر باشد.";
+    }
+  }
   return errors;
 }
 

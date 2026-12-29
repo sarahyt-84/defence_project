@@ -4,6 +4,7 @@ import { EmptyState } from "../../../components/ui/EmptyState.jsx";
 import { ErrorBox } from "../../../components/ui/ErrorBox.jsx";
 import { Field, TextInput } from "../../../components/ui/Field.jsx";
 import { Loading } from "../../../components/ui/Loading.jsx";
+import { ReasonDialog } from "../../../components/ui/ReasonDialog.jsx";
 import { StatusBadge } from "../../../components/ui/StatusBadge.jsx";
 import { useToast } from "../../../components/layout/ToastProvider.jsx";
 import { toPersianDigits } from "../../../lib/digits.js";
@@ -11,7 +12,9 @@ import {
   formatDateTimeFa,
   formatTeamRoles,
 } from "../../../lib/formatters.js";
-import { expert } from "../../../services/api.js";
+import { expert, files } from "../../../services/api.js";
+
+const MAX_MINUTES_BYTES = 10 * 1024 * 1024; // ۱۰ مگابایت
 
 function FinalizeModal({ item, open, busy, onClose, onConfirm }) {
   const [location, setLocation] = useState("");
@@ -33,8 +36,8 @@ function FinalizeModal({ item, open, busy, onClose, onConfirm }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     const trimmed = location.trim();
-    if (trimmed.length < 3) {
-      setError("مکان جلسه دفاع را وارد کنید (حداقل ۳ کاراکتر).");
+    if (trimmed.length < 2 || trimmed.length > 200) {
+      setError("مکان جلسه دفاع باید بین ۲ تا ۲۰۰ کاراکتر باشد.");
       return;
     }
     onConfirm({ location: trimmed });
@@ -138,6 +141,10 @@ function MinutesModal({ item, open, busy, onClose, onUpload }) {
       setError("فقط فایل PDF مجاز است.");
       return;
     }
+    if (file.size > MAX_MINUTES_BYTES) {
+      setError("حجم فایل صورت‌جلسه نباید بیشتر از ۱۰ مگابایت باشد.");
+      return;
+    }
     onUpload(file);
   };
 
@@ -227,7 +234,10 @@ export function ExpertDefensesPage() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const [finalizeTarget, setFinalizeTarget] = useState(null);
+  const [returnTarget, setReturnTarget] = useState(null);
+  const [cancelTarget, setCancelTarget] = useState(null);
   const [minutesTarget, setMinutesTarget] = useState(null);
+  const [downloadingId, setDownloadingId] = useState(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -257,6 +267,8 @@ export function ExpertDefensesPage() {
   }, [tab, reloadKey]);
 
   const closeFinalize = useCallback(() => setFinalizeTarget(null), []);
+  const closeReturn = useCallback(() => setReturnTarget(null), []);
+  const closeCancel = useCallback(() => setCancelTarget(null), []);
   const closeMinutes = useCallback(() => setMinutesTarget(null), []);
 
   const handleFinalize = async (payload) => {
@@ -269,6 +281,39 @@ export function ExpertDefensesPage() {
       setReloadKey((k) => k + 1);
     } catch (err) {
       toastError(err.message);
+      if (err.status === 409) setReloadKey((k) => k + 1);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleReturnSlot = async (reason) => {
+    if (!returnTarget || busy) return;
+    setBusy(true);
+    try {
+      await expert.returnSlot(returnTarget.id, reason);
+      success("زمان انتخابی بازگردانده شد.");
+      setReturnTarget(null);
+      setReloadKey((k) => k + 1);
+    } catch (err) {
+      toastError(err.message);
+      if (err.status === 409) setReloadKey((k) => k + 1);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCancelDefense = async (reason) => {
+    if (!cancelTarget || busy) return;
+    setBusy(true);
+    try {
+      await expert.cancelDefense(cancelTarget.id, reason);
+      success("فرایند دفاع لغو شد.");
+      setCancelTarget(null);
+      setReloadKey((k) => k + 1);
+    } catch (err) {
+      toastError(err.message);
+      if (err.status === 409) setReloadKey((k) => k + 1);
     } finally {
       setBusy(false);
     }
@@ -284,8 +329,24 @@ export function ExpertDefensesPage() {
       setReloadKey((k) => k + 1);
     } catch (err) {
       toastError(err.message);
+      if (err.status === 409) setReloadKey((k) => k + 1);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleDownloadMinutes = async (item) => {
+    if (!item.minutes?.fileUrl || downloadingId != null) return;
+    setDownloadingId(item.id);
+    try {
+      await files.downloadMinutes(
+        item.minutes.fileUrl,
+        `minutes-${item.thesisCode || item.id}-v${item.minutes.version ?? 1}.pdf`
+      );
+    } catch (err) {
+      toastError(err.message);
+    } finally {
+      setDownloadingId(null);
     }
   };
 
@@ -371,7 +432,10 @@ export function ExpertDefensesPage() {
                 </div>
                 <StatusBadge
                   type="request"
-                  value={tab === "pending_final" ? "pending_final_expert" : "approved"}
+                  value={
+                    item.status ||
+                    (tab === "pending_final" ? "pending_final_expert" : "approved")
+                  }
                 />
               </div>
 
@@ -388,14 +452,32 @@ export function ExpertDefensesPage() {
 
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 {tab === "pending_final" ? (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => setFinalizeTarget(item)}
-                    className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                  >
-                    تأیید نهایی و تعیین مکان
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setFinalizeTarget(item)}
+                      className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                    >
+                      تأیید نهایی و تعیین مکان
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setReturnTarget(item)}
+                      className="rounded-lg border border-amber-300 px-4 py-2 text-sm font-semibold text-amber-700 hover:bg-amber-50 disabled:opacity-50"
+                    >
+                      بازگرداندن زمان
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setCancelTarget(item)}
+                      className="rounded-lg border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                    >
+                      لغو فرایند
+                    </button>
+                  </>
                 ) : (
                   <>
                     <button
@@ -408,14 +490,16 @@ export function ExpertDefensesPage() {
                       {item.minutes ? "به‌روزرسانی صورت‌جلسه" : "ثبت صورت‌جلسه"}
                     </button>
                     {item.minutes?.fileUrl && (
-                      <a
-                        href={item.minutes.fileUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      <button
+                        type="button"
+                        disabled={downloadingId === item.id}
+                        onClick={() => handleDownloadMinutes(item)}
+                        className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                       >
-                        دانلود صورت‌جلسه (نسخه {toPersianDigits(item.minutes.version ?? 1)})
-                      </a>
+                        {downloadingId === item.id
+                          ? "در حال دریافت..."
+                          : `دانلود صورت‌جلسه (نسخه ${toPersianDigits(item.minutes.version ?? 1)})`}
+                      </button>
                     )}
                   </>
                 )}
@@ -431,6 +515,29 @@ export function ExpertDefensesPage() {
         busy={busy}
         onClose={closeFinalize}
         onConfirm={handleFinalize}
+      />
+
+      <ReasonDialog
+        open={Boolean(returnTarget)}
+        title="بازگرداندن زمان دفاع"
+        description="با بازگرداندن زمان، در صورت وجود اسلات دیگر دانشجو دوباره زمان انتخاب می‌کند وگرنه درخواست نیازمند اصلاح می‌شود."
+        label="دلیل بازگرداندن (۵ تا ۵۰۰ کاراکتر)"
+        confirmLabel="بازگرداندن زمان"
+        danger={false}
+        busy={busy}
+        onConfirm={handleReturnSlot}
+        onCancel={closeReturn}
+      />
+
+      <ReasonDialog
+        open={Boolean(cancelTarget)}
+        title="لغو فرایند دفاع"
+        description="با لغو فرایند، این درخواست با وضعیت ردشده بسته می‌شود."
+        label="دلیل لغو (۵ تا ۵۰۰ کاراکتر)"
+        confirmLabel="لغو فرایند"
+        busy={busy}
+        onConfirm={handleCancelDefense}
+        onCancel={closeCancel}
       />
 
       <MinutesModal

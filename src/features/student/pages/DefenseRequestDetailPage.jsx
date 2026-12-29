@@ -68,6 +68,7 @@ export function DefenseRequestDetailPage() {
       navigate("/student/requests");
     } catch (err) {
       toastError(err.message);
+      if (err.status === 409) setReloadKey((k) => k + 1);
     } finally {
       setCancelling(false);
     }
@@ -87,6 +88,10 @@ export function DefenseRequestDetailPage() {
       else setReloadKey((k) => k + 1);
     } catch (err) {
       toastError(err.message);
+      if (err.status === 409) {
+        setConfirmSlot(null);
+        setReloadKey((k) => k + 1);
+      }
     } finally {
       setSelectingSlot(false);
     }
@@ -109,7 +114,10 @@ export function DefenseRequestDetailPage() {
   const canCancel = [
     REQUEST_STATUS.DRAFT,
     REQUEST_STATUS.PENDING_EXPERT,
+    REQUEST_STATUS.PENDING_PROFESSORS,
     REQUEST_STATUS.NEEDS_REVISION,
+    REQUEST_STATUS.PENDING_STUDENT_APPROVAL,
+    REQUEST_STATUS.PENDING_FINAL_EXPERT,
   ].includes(data.status);
 
   return (
@@ -165,13 +173,34 @@ export function DefenseRequestDetailPage() {
             ))}
           </div>
         )}
-        {data.rejectionReason && (
+        {data.reviewerComment &&
+          [
+            REQUEST_STATUS.NEEDS_REVISION,
+            REQUEST_STATUS.PENDING_STUDENT_APPROVAL,
+            REQUEST_STATUS.REJECTED_BY_EXPERT,
+          ].includes(data.status) && (
+            <p
+              className={`rounded-xl border p-3.5 text-sm ${
+                data.status === REQUEST_STATUS.REJECTED_BY_EXPERT
+                  ? "border-rose-200 bg-rose-50 text-rose-800"
+                  : "border-orange-200 bg-orange-50 text-orange-800"
+              }`}
+            >
+              <span className="font-semibold">
+                {data.status === REQUEST_STATUS.REJECTED_BY_EXPERT
+                  ? "دلیل رد: "
+                  : "توضیح کارشناس: "}
+              </span>
+              {data.reviewerComment}
+            </p>
+          )}
+        {!data.reviewerComment && data.rejectionReason && (
           <p className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-800">
             <span className="font-semibold">دلیل رد:</span>{" "}
             {data.rejectionReason}
           </p>
         )}
-        {data.revisionNote && (
+        {!data.reviewerComment && data.revisionNote && (
           <p className="rounded-lg bg-orange-50 p-3 text-sm text-orange-700">
             <span className="font-semibold">یادداشت اصلاح:</span>{" "}
             {data.revisionNote}
@@ -309,8 +338,10 @@ export function DefenseRequestDetailPage() {
                   {formatDateTimeFa(h.changedAt ?? h.at)}
                   {h.actorName || h.actor ? ` — ${h.actorName || h.actor}` : ""}
                 </p>
-                {(h.note || h.reason) && (
-                  <p className="mt-0.5 text-slate-600">{h.note || h.reason}</p>
+                {(h.comment || h.note || h.reason) && (
+                  <p className="mt-0.5 text-slate-600">
+                    {h.comment || h.note || h.reason}
+                  </p>
                 )}
               </li>
             ))}

@@ -326,7 +326,7 @@ export function RegisterProfessorPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-lg bg-slate-400 px-12 py-2.5 text-sm font-bold text-white transition hover:bg-slate-500 disabled:opacity-70"
+              className="rounded-xl bg-brand-600 px-12 py-2.5 text-sm font-bold text-white shadow-sm shadow-brand-900/15 transition hover:bg-brand-700 disabled:opacity-70"
             >
               {isSubmitting ? "در حال ثبت..." : "ثبت نام"}
             </button>

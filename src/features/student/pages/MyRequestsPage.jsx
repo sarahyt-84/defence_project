@@ -99,12 +99,31 @@ export function MyRequestsPage() {
               />
             </div>
 
-            {r.rejectionReason && (
+            {r.reviewerComment &&
+              [
+                REQUEST_STATUS.NEEDS_REVISION,
+                REQUEST_STATUS.PENDING_STUDENT_APPROVAL,
+                REQUEST_STATUS.REJECTED_BY_EXPERT,
+              ].includes(r.status) && (
+                <p
+                  className={`mt-2 text-xs ${
+                    r.status === REQUEST_STATUS.REJECTED_BY_EXPERT
+                      ? "text-red-600"
+                      : "text-orange-600"
+                  }`}
+                >
+                  {r.status === REQUEST_STATUS.REJECTED_BY_EXPERT
+                    ? "دلیل رد: "
+                    : "توضیح کارشناس: "}
+                  {r.reviewerComment}
+                </p>
+              )}
+            {!r.reviewerComment && r.rejectionReason && (
               <p className="mt-2 text-xs text-red-600">
                 دلیل رد: {r.rejectionReason}
               </p>
             )}
-            {r.revisionNote && (
+            {!r.reviewerComment && r.revisionNote && (
               <p className="mt-2 text-xs text-orange-600">
                 یادداشت اصلاح: {r.revisionNote}
               </p>

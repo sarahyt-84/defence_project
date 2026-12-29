@@ -15,6 +15,8 @@ import { EmptyState } from "../../../components/ui/EmptyState.jsx";
 import { ErrorBox } from "../../../components/ui/ErrorBox.jsx";
 import { Loading } from "../../../components/ui/Loading.jsx";
 import { toPersianDigits } from "../../../lib/digits.js";
+import { toDateOnly } from "../../../lib/dates.js";
+import { toIranDateOnly } from "../../../lib/jalali.js";
 import { formatDateTimeFa, formatTeamRoles } from "../../../lib/formatters.js";
 import { professor } from "../../../services/api.js";
 
@@ -65,11 +67,13 @@ export function ProfessorCalendarPage() {
     return { leadingBlanks, days };
   }, [currentMonth]);
 
-  const eventsForDay = (day) =>
-    events.filter((ev) => {
-      const dt = new Date(ev.finalStart || ev.start || ev.defenseDate);
-      return !Number.isNaN(dt.getTime()) && isSameDay(dt, day);
+  const eventsForDay = (day) => {
+    const dayKey = toDateOnly(day);
+    return events.filter((ev) => {
+      const evKey = toIranDateOnly(ev.finalStart || ev.start || ev.defenseDate);
+      return Boolean(evKey && evKey === dayKey);
     });
+  };
 
   const selectedEvents = eventsForDay(selectedDay);
 

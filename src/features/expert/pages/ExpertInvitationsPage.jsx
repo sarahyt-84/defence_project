@@ -80,6 +80,10 @@ export function ExpertInvitationsPage() {
       setReloadKey((k) => k + 1);
     } catch (err) {
       toastError(err.message);
+      if (err.status === 409) {
+        setResendTarget(null);
+        setReloadKey((k) => k + 1);
+      }
     } finally {
       setBusy(false);
     }
@@ -95,6 +99,10 @@ export function ExpertInvitationsPage() {
       setReloadKey((k) => k + 1);
     } catch (err) {
       toastError(err.message);
+      if (err.status === 409) {
+        setRevokeTarget(null);
+        setReloadKey((k) => k + 1);
+      }
     } finally {
       setBusy(false);
     }

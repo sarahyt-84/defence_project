@@ -6,13 +6,14 @@ import { Loading } from "../../../components/ui/Loading.jsx";
 import { ReasonDialog } from "../../../components/ui/ReasonDialog.jsx";
 import { StatusBadge } from "../../../components/ui/StatusBadge.jsx";
 import { useToast } from "../../../components/layout/ToastProvider.jsx";
+import { DEGREE_LEVEL_LABELS, REQUEST_STATUS } from "../../../lib/constants.js";
 import {
   extractDateOnly,
   formatDateTimeFa,
   formatRangeFa,
   formatTeamRoles,
 } from "../../../lib/formatters.js";
-import { jalaliDateTimeToIso, toJalali } from "../../../lib/jalali.js";
+import { iranDateTimeToUtcIso } from "../../../lib/jalali.js";
 import { toPersianDigits } from "../../../lib/digits.js";
 import { validateFreeTimes } from "../../../lib/validation.js";
 import { professor } from "../../../services/api.js";
@@ -53,20 +54,13 @@ function FreeTimesModal({ thesis, open, busy, onClose, onSave }) {
       setError("تاریخ، ساعت شروع و ساعت پایان را وارد کنید.");
       return;
     }
-    const startDate = new Date(`${date}T${startTime}:00`);
-    const endDate = new Date(`${date}T${endTime}:00`);
-    if (
-      Number.isNaN(startDate.getTime()) ||
-      Number.isNaN(endDate.getTime()) ||
-      startDate >= endDate
-    ) {
+    const startIso = iranDateTimeToUtcIso(date, startTime);
+    const endIso = iranDateTimeToUtcIso(date, endTime);
+    if (!startIso || !endIso || new Date(startIso) >= new Date(endIso)) {
       setError("ساعت شروع باید قبل از ساعت پایان باشد.");
       return;
     }
-    const candidate = {
-      start: jalaliDateTimeToIso(toJalali(startDate), startTime) || startDate.toISOString(),
-      end: jalaliDateTimeToIso(toJalali(endDate), endTime) || endDate.toISOString(),
-    };
+    const candidate = { start: startIso, end: endIso };
     const nextSlots = [...slots, candidate];
     const errs = validateFreeTimes(nextSlots, { rangeStart, rangeEnd });
     if (errs.slots) {
@@ -268,6 +262,10 @@ export function RelatedThesesPage() {
       setReloadKey((k) => k + 1);
     } catch (err) {
       toastError(err.message);
+      if (err.status === 409) {
+        setTimeTarget(null);
+        setReloadKey((k) => k + 1);
+      }
     } finally {
       setBusy(false);
     }
@@ -286,6 +284,10 @@ export function RelatedThesesPage() {
       setReloadKey((k) => k + 1);
     } catch (err) {
       toastError(err.message);
+      if (err.status === 409) {
+        setIncompatTarget(null);
+        setReloadKey((k) => k + 1);
+      }
     } finally {
       setBusy(false);
     }
@@ -316,7 +318,13 @@ export function RelatedThesesPage() {
           {rows.map((item) => {
             const id = item.requestId ?? item.id;
             const status = item.memberStatus || item.status || "pending_time";
-            const canSubmitTime = status === "pending_time" || status === "time_recorded";
+            const canSubmitTime =
+              (status === "pending_time" || status === "time_recorded") &&
+              (!item.requestStatus ||
+                item.requestStatus === REQUEST_STATUS.PENDING_PROFESSORS);
+            const degreeLabel = item.degreeLevel
+              ? DEGREE_LEVEL_LABELS[item.degreeLevel] || item.degreeLevel
+              : "";
             return (
               <li
                 key={id}
@@ -334,9 +342,9 @@ export function RelatedThesesPage() {
                       دانشجو: {item.studentName || "—"}
                       {item.studentCode ? ` (${item.studentCode})` : ""}
                     </p>
-                    {(item.fieldName || item.degreeLevel) && (
+                    {(item.fieldName || degreeLabel) && (
                       <p className="text-xs text-slate-500">
-                        {[item.fieldName, item.degreeLevel].filter(Boolean).join(" | ")}
+                        {[item.fieldName, degreeLabel].filter(Boolean).join(" | ")}
                       </p>
                     )}
                     <p className="text-xs text-slate-600">
@@ -344,7 +352,12 @@ export function RelatedThesesPage() {
                       {formatRangeFa(item.defenseStartDate, item.defenseEndDate)}
                     </p>
                   </div>
-                  <StatusBadge type="member" value={status} />
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {item.requestStatus && (
+                      <StatusBadge type="request" value={item.requestStatus} />
+                    )}
+                    <StatusBadge type="member" value={status} />
+                  </div>
                 </div>
 
                 {item.abstract && (

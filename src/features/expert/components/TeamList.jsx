@@ -19,7 +19,7 @@ const formatRole = (r) => {
 
 function MemberRow({ member, canFixUniversity, onResolveUniversity, universities }) {
   const [selectedUniversity, setSelectedUniversity] = useState("");
-  const [newName, setNewName] = useState(member.universityText || "");
+  const [newName, setNewName] = useState(member.universityName || member.universityText || "");
   const [busy, setBusy] = useState(false);
 
   const roles = Array.isArray(member.roles)
@@ -27,22 +27,24 @@ function MemberRow({ member, canFixUniversity, onResolveUniversity, universities
     : formatRole(member.roleLabel || member.role);
 
   const isExternal = member.kind === "external" || Boolean(member.isExternal);
+  const isReplaced = Boolean(member.replaced) || member.status === "replaced";
+  const resolvedMemberId = member.memberId ?? member.id;
 
   const resolve = async (payload) => {
-    if (busy || !onResolveUniversity) return;
+    if (busy || !onResolveUniversity || resolvedMemberId == null) return;
     setBusy(true);
     try {
-      await onResolveUniversity(member.id, payload);
+      await onResolveUniversity(resolvedMemberId, payload);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <li className={`rounded-lg border border-slate-200 p-3 ${member.replaced ? "opacity-50" : ""}`}>
+    <li className={`rounded-lg border border-slate-200 p-3 ${isReplaced ? "opacity-50" : ""}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className={`font-semibold text-slate-800 ${member.replaced ? "line-through" : ""}`}>
+          <p className={`font-semibold text-slate-800 ${isReplaced ? "line-through" : ""}`}>
             {member.name || member.fullName || member.professorName || member.professorId || "—"}
           </p>
           <p className="text-xs text-slate-500">{roles || "—"}</p>
@@ -105,7 +107,7 @@ function MemberRow({ member, canFixUniversity, onResolveUniversity, universities
                       onClick={() => resolve({ newName: newName.trim() })}
                       className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold disabled:opacity-50"
                     >
-                      افزودن «{newName.trim() || member.universityText || "دانشگاه"}»
+                      افزودن «{newName.trim() || member.universityName || member.universityText || "دانشگاه"}»
                     </button>
                   </div>
                 </div>
@@ -122,9 +124,9 @@ export function TeamList({ team = [], canFixUniversity = false, onResolveUnivers
   if (team.length === 0) return <p className="text-sm text-slate-500">عضوی ثبت نشده است.</p>;
   return (
     <ul className="space-y-2">
-      {team.map((m) => (
+      {team.map((m, idx) => (
         <MemberRow
-          key={m.id || m.professorId || m.email}
+          key={m.memberId ?? m.id ?? m.professorId ?? m.email ?? idx}
           member={m}
           canFixUniversity={canFixUniversity}
           onResolveUniversity={onResolveUniversity}
